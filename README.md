@@ -7,7 +7,7 @@ SnapTrack Family is a family expense tracker. It looks and works like the origin
 |---|---|
 | `index.html` | The app UI. Uses `google.script.run`-style calls, which `api.js` turns into fetch calls |
 | `api.js` | The fetch shim. **`SNAPTRACK_API_URL` at the top is the only setting**, and it holds the Apps Script `/exec` URL |
-| `pwa.js` | Registers the service worker, checks for new versions and shows the "New version ✨ Tap to update" bar. Adds the Android/Chrome "Install app" button and the one-time "Add to Home Screen" hint for iOS Safari |
+| `pwa.js` | Registers the service worker, checks for new versions, applies a waiting version automatically on a fresh load (e.g. the native pull-down refresh), and shows a small "Pull down to update ✨" hint when an update is found mid-session. Adds the Android/Chrome "Install app" button and the one-time "Add to Home Screen" hint for iOS Safari |
 | `sw.js` | Service worker. The app shell is network-first with an offline fallback, API reads are network-first with an offline fallback, and POSTs are never cached |
 | `manifest.webmanifest` | Name, colors, and icons. `start_url` and `scope` are `./` |
 | `icons/` | The pig icons: 192, 512, maskable 512, 180 apple-touch, and a 32px favicon |
