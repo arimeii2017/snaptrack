@@ -347,6 +347,118 @@
     .bud-field .e { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; }
     .bud-field .nm { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bud-note { font-size: 12px; color: var(--muted); margin: -6px 2px 12px; }
+    /* Insights top redesign (v7): hero forecast, budgets mini-row, Grokito's take */
+    #insightsSection.ins-flex { display: flex; flex-direction: column; }
+    #insightsSection.ins-flex > #insightsBody { display: contents; }
+    #insightsSection.ins-flex #insightsBody > .ins-hero { order: 1; }
+    #insightsSection.ins-flex #insightsBody > .ins-bud { order: 2; }
+    #insightsSection.ins-flex > #grokitoCard { order: 3; }
+    #insightsSection.ins-flex #insightsBody > * { order: 4; }
+    #insightsSection.ins-flex #insightsBody > .empty { order: 0; }
+    @keyframes insFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .ins-hero, .ins-bud, #grokitoCard.grokito { animation: insFade .35s ease both; }
+
+    .ins-hero {
+      position: relative; overflow: hidden; color: var(--ink);
+      background: linear-gradient(140deg, #ffe3ef 0%, #f6e6fb 52%, #e8e0ff 100%);
+      border: 1px solid rgba(255,255,255,.85);
+      box-shadow: 0 10px 26px rgba(185, 140, 220, .22);
+      padding: 18px 18px 16px;
+    }
+    .ins-hero::before, .ins-hero::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+    .ins-hero::before { width: 150px; height: 150px; right: -50px; top: -60px; background: radial-gradient(circle, rgba(255,255,255,.75), rgba(255,255,255,0) 70%); }
+    .ins-hero::after { width: 110px; height: 110px; left: -40px; bottom: -50px; background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,0) 70%); }
+    .ins-hero > * { position: relative; z-index: 1; }
+    .ih-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .ih-kicker { font-size: 13px; font-weight: 800; color: #6b4f7a; display: inline-flex; align-items: center; gap: 6px; }
+    .ih-delta { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; background: rgba(255,255,255,.8); color: #5d4a6b; box-shadow: 0 2px 6px rgba(120,80,160,.08); }
+    .ih-delta.down { background: #dcf6ea; color: #1d7a58; }
+    .ih-delta.up { background: #ffe0ea; color: #c22a5e; }
+    .ih-delta.flat { background: rgba(255,255,255,.8); color: #5d4a6b; }
+    .ih-delta small { font-weight: 700; opacity: .85; }
+    .ih-label { margin-top: 14px; font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: #7a5f88; }
+    .ih-num { font-size: 40px; line-height: 1.05; font-weight: 800; letter-spacing: -1.2px; margin-top: 2px; color: #3b2f4a; white-space: nowrap; }
+    .ih-num .approx { font-size: 26px; color: #8a6f9a; font-weight: 800; margin-right: 4px; vertical-align: 3px; }
+    .ih-sub { margin-top: 8px; font-size: 13px; font-weight: 700; color: #5d4a6b; display: flex; flex-wrap: wrap; gap: 2px 6px; }
+    .ih-sub b { font-weight: 800; color: var(--ink); }
+    .ih-sub .dotsep { color: #a48bb0; }
+    .ih-bar { position: relative; height: 7px; border-radius: 999px; background: rgba(255,255,255,.75); overflow: hidden; margin-top: 8px; box-shadow: inset 0 0 0 1px rgba(185,164,255,.18); }
+    .ih-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff8fb8, #a98bff); transition: width .5s ease; }
+    .ih-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .ih-stat { background: rgba(255,255,255,.72); border-radius: 14px; padding: 9px 11px; min-width: 0; }
+    .ih-stat .k { font-size: 10.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #7a5f88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ih-stat .v { font-size: 17px; font-weight: 800; margin-top: 1px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ih-stat .s { font-size: 11.5px; font-weight: 700; color: #6f5a7d; margin-top: 1px; }
+    .ih-note { margin: 10px 2px 0; font-size: 12px; line-height: 1.4; color: #6b5878; }
+
+    .ins-bud {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; cursor: pointer;
+      font: inherit; color: var(--ink); background: var(--card); border-radius: 18px; padding: 11px 14px; margin: 0 0 14px;
+      box-shadow: var(--shadow);
+    }
+    .ins-bud:active { transform: scale(.985); }
+    .ins-bud .ib-ico { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; background: linear-gradient(135deg, #fff0f6, #f1ecff); }
+    .ins-bud .ib-main { flex: 1 1 auto; min-width: 0; }
+    .ins-bud .ib-line { display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 700; color: #5d4a6b; white-space: nowrap; overflow: hidden; }
+    .ins-bud .ib-line b { color: var(--ink); font-weight: 800; }
+    .ins-bud .ib-line .ib-pct { margin-left: auto; font-weight: 800; }
+    .ins-bud .ib-bar { display: block; height: 5px; border-radius: 999px; background: #f3eaf5; overflow: hidden; margin-top: 6px; }
+    .ins-bud .ib-bar i { display: block; height: 100%; border-radius: 999px; }
+    .ins-bud .ib-go { flex: 0 0 auto; color: var(--pink-deep); font-weight: 800; font-size: 18px; line-height: 1; }
+    .ins-bud.is-empty .ib-main { font-size: 13px; font-weight: 700; color: #5d4a6b; }
+    .ins-bud .ib-cta { flex: 0 0 auto; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--pink-deep), #a98bff); white-space: nowrap; }
+
+    .grokito.gk { background: linear-gradient(160deg, #fff3f8 0%, #f7f1ff 100%); border: 1px solid #f4dcea; padding: 16px; }
+    .gk-head { display: flex; align-items: center; gap: 10px; }
+    .gk-ava { position: relative; flex: 0 0 auto; width: 42px; height: 42px; border-radius: 15px; display: grid; place-items: center; font-size: 23px; background: #fff; box-shadow: 0 4px 12px rgba(240,98,143,.18); }
+    .gk-ava .sp { position: absolute; right: -6px; top: -7px; font-size: 14px; }
+    .gk-titles { flex: 1 1 auto; min-width: 0; }
+    .gk-name { font-size: 16px; font-weight: 800; line-height: 1.2; }
+    .gk-ago { font-size: 12px; font-weight: 700; color: #7a6688; margin-top: 2px; }
+    .gk-quote { position: relative; margin: 14px 0 0; padding: 12px 14px 12px 34px; background: rgba(255,255,255,.85); border-radius: 16px; font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--ink); box-shadow: 0 2px 8px rgba(185,140,220,.10); }
+    .gk-quote::before { content: "\201C"; position: absolute; left: 11px; top: 6px; font-size: 30px; line-height: 1; font-weight: 800; color: #ff8fb8; font-family: Georgia, serif; }
+    .gk-guess { display: flex; align-items: flex-start; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(135deg, #ffffff, #fbf6ff); border: 1px dashed #e3d4f7; }
+    .gk-guess .gg-e { flex: 0 0 auto; font-size: 22px; line-height: 1.2; margin-top: 2px; }
+    .gk-guess .gg-main { min-width: 0; flex: 1 1 auto; }
+    .gk-guess .k { font-size: 10.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #7a5f88; }
+    .gk-guess .v { font-size: 22px; font-weight: 800; color: #c2417a; line-height: 1.15; }
+    .gk-guess .hint { margin-top: 3px; line-height: 1.4; color: #6f5a7d; }
+    .gk-sec { font-size: 11.5px; font-weight: 800; color: #7a5f88; text-transform: uppercase; letter-spacing: .6px; margin: 16px 2px 8px; }
+    .gk-obs { display: grid; gap: 7px; }
+    .gk-obs-row { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; background: #fff; border-radius: 14px; padding: 9px 11px 9px 9px; box-shadow: 0 1px 4px rgba(185,140,220,.08); }
+    .gk-obs-ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; background: #fdf1f7; color: #b58aa8; font-weight: 800; }
+    .gk-obs-txt { font-size: 13.5px; line-height: 1.45; padding-top: 4px; min-width: 0; overflow-wrap: anywhere; }
+    .gk-tips { display: grid; gap: 8px; counter-reset: tip; }
+    .gk-tip { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 9px; align-items: start; background: linear-gradient(135deg, #fff9ec, #fff3f7); border: 1px solid #fbe6d6; border-radius: 16px; padding: 10px 11px; }
+    .gk-tip .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ffb36b, #ff8fb8); }
+    .gk-tip .t { font-size: 13.5px; line-height: 1.45; padding-top: 3px; min-width: 0; overflow-wrap: anywhere; }
+    .gk-tip .bulb { font-size: 15px; padding-top: 3px; }
+    .gk-more { margin-top: 12px; background: rgba(255,255,255,.7); border-radius: 14px; }
+    .gk-more summary { list-style: none; cursor: pointer; padding: 10px 12px; font-size: 13px; font-weight: 800; color: #a3437a; display: flex; align-items: center; gap: 6px; }
+    .gk-more summary::-webkit-details-marker { display: none; }
+    .gk-more summary::after { content: "\25BE"; margin-left: auto; transition: transform .2s ease; }
+    .gk-more[open] summary::after { transform: rotate(180deg); }
+    .gk-more .gk-obs { padding: 0 8px 8px; }
+    .gk-more .gk-obs-row { background: #fff; }
+    .gk-empty { text-align: center; padding: 14px 6px 2px; }
+    .gk-empty .big { font-size: 34px; line-height: 1; }
+    .gk-empty .t { font-size: 15px; font-weight: 800; margin-top: 8px; }
+    .gk-empty .hint { margin-top: 4px; line-height: 1.45; color: #6f5a7d; }
+    .grokito .gk-ask {
+      position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; margin-top: 14px; border: 0; border-radius: 999px; padding: 12px 16px; font: inherit; font-size: 15px; font-weight: 800;
+      color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--pink-deep), #a98bff); box-shadow: 0 6px 16px rgba(240,98,143,.28);
+      transition: transform .15s ease;
+    }
+    .grokito .gk-ask:active { transform: scale(.98); }
+    .grokito .gk-ask.busy { cursor: progress; background: linear-gradient(110deg, #f0628f 0%, #a98bff 35%, #ffd3e6 50%, #a98bff 65%, #f0628f 100%); background-size: 220% 100%; animation: gkShimmer 1.6s linear infinite; }
+    .grokito .gk-ask.busy:disabled { opacity: 1; }
+    .grokito .gk-ask.cooldown:disabled { cursor: default; background: #f1e8f4; color: #6b5878; box-shadow: none; opacity: 1; }
+    .grokito .gk-ask:disabled:not(.busy):not(.cooldown) { opacity: .7; cursor: default; }
+    @keyframes gkShimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+    .gk-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #6f5a7d; margin-top: 10px; padding: 8px 11px; border-radius: 12px; background: rgba(255,255,255,.75); }
+    .gk-status.warn { color: #a3410c; background: #fff3ea; }
+    @media (prefers-reduced-motion: reduce) { .ins-hero, .ins-bud, #grokitoCard.grokito, .grokito .gk-ask.busy { animation: none; } .ih-bar i { transition: none; } }
   </style>
 </head>
 <body>
@@ -623,6 +735,7 @@
       $('recurringSection').style.display = t === 'recurring' ? '' : 'none';
       $('budgetsSection').style.display = t === 'budgets' ? '' : 'none';
       $('insightsSection').style.display = t === 'insights' ? '' : 'none';
+      $('insightsSection').classList.toggle('ins-flex', t === 'insights');
       $('fab').style.display = (t === 'insights' || t === 'budgets') ? 'none' : '';
       $('fab').textContent = t === 'expenses' ? '＋ Add expense' : '＋ Add item';
       if (t === 'insights') { renderInsights(); refreshGrokito(); } else { stopGrokitoPoll(); }
@@ -1096,34 +1209,11 @@
         return;
       }
       let h = '';
-      // Projection card
-      const pct = I.projected > 0 ? Math.min(100, I.spent / I.projected * 100) : 0;
-      const todayPct = I.day / I.daysInMonth * 100;
-      const methodNote = I.projectionMethod === 'blend'
-        ? 'Early in the month, so this mixes your pace with your usual month.'
-        : 'Based on your daily pace so far (' + money(I.day ? I.spent / I.day : 0) + '/day).';
-      h += '<div class="card"><h3>🔮 ' + esc(monthName(I.month)) + ' forecast</h3>' +
-        '<div class="kpis"><div class="kpi"><div class="k">So far</div><div class="v">' + money(I.spent) + '</div><div class="s">' + I.count + (I.count === 1 ? ' expense' : ' expenses') + '</div></div>' +
-        '<div class="kpi"><div class="k">Month-end</div><div class="v">≈ ' + money(I.projected) + '</div><div class="s">projected</div></div></div>' +
-        '<div class="progress" role="img" aria-label="' + esc(Math.round(pct)) + '% of projected total spent"><div class="ghost" style="width:100%"></div><div class="fill" style="width:' + pct.toFixed(1) + '%"></div><div class="today" style="left:' + todayPct.toFixed(1) + '%"></div></div>' +
-        '<div class="legend"><span>Day ' + I.day + ' of ' + I.daysInMonth + '</span><span>' + Math.round(pct) + '% of projection</span></div>' +
-        '<p class="hint" style="margin-top:8px">' + esc(methodNote) + '</p></div>';
+      // Hero forecast card (month-end projection, month progress, vs last month) + the "Compared to usual" numbers
+      h += forecastHeroHtml(I);
 
-      // One-line link to the Budgets tab (budgets live there now)
+      // Compact budgets mini-summary row (opens the Budgets tab)
       h += budgetsLinkHtml();
-
-      // Compare card
-      let cmp = '<div class="card"><h3>📊 Compared to usual</h3><div class="kpis">';
-      cmp += '<div class="kpi"><div class="k">Monthly average</div><div class="v">' + (I.pastAvg !== null ? money(I.pastAvg) : '—') + '</div><div class="s">' +
-        (I.pastAvg !== null ? 'last ' + I.pastMonths.length + (I.pastMonths.length === 1 ? ' month' : ' months') : 'needs a full month') + '</div></div>';
-      if (I.vsLastPct !== null) {
-        const cls = I.vsLastPct > 0 ? 'up' : 'down';
-        cmp += '<div class="kpi"><div class="k">vs ' + esc(monthName(I.lastMonth)) + '</div><div class="v ' + cls + '">' + (I.vsLastPct > 0 ? '▲ ' : I.vsLastPct < 0 ? '▼ ' : '') + Math.abs(I.vsLastPct) + '%</div><div class="s">same days: ' + money(I.lastToDate) + '</div></div>';
-      } else {
-        cmp += '<div class="kpi"><div class="k">vs last month</div><div class="v">—</div><div class="s">no data for ' + esc(monthName(I.lastMonth)) + ' yet</div></div>';
-      }
-      cmp += '</div></div>';
-      h += cmp;
 
       // Categories
       if (I.categories.length) {
@@ -1230,9 +1320,119 @@
     function openBudgets() { renderBudgetFields(); openModal('budgetModal'); }
     $('heroBudgetBtn').onclick = openBudgets;
 
+    // INSIGHTS_UI_START
+    // Emoji for a Grokito observation, by simple keyword matching; '•' when nothing fits.
+    const INSIGHT_EMOJI_RULES = [
+      [/\b(biggest|largest|priciest|most expensive)\b/, '💥'],
+      [/\b(budget|budgets)\b/, '🎯'],
+      [/\b(amazon|orders|order|delivery|package|packages)\b/, '📦'],
+      [/\b(grocer|groceries|supermarket|pantry|h-e-b|heb|costco|aldi|kroger)\b/, '🛒'],
+      [/\b(dining|restaurant|restaurants|takeout|take-out|fast[- ]food|taco|tacos|coffee|starbucks|lunch|dinner|breakfast|snack|snacks|treats)\b/, '🌮'],
+      [/\b(kid|kids|toy|toys|child|children|baby|school)\b/, '🧒'],
+      [/\b(outing|outings|aquarium|entertainment|movie|movies|trip|trips|fun|games|game)\b/, '🎡'],
+      [/\b(gas|fuel|gasoline)\b/, '⛽'],
+      [/\b(utilities|utility|electric|electricity|bill|bills|internet|water)\b/, '🧾'],
+      [/\b(subscription|subscriptions|recurring|monthly plan)\b/, '🔁'],
+      [/\b(weekend|weekends|weekday|weekdays|saturday|sunday)\b/, '📅'],
+      [/\b(save|saving|savings|saved|cut|trim|cheaper)\b/, '🐷'],
+      [/\b(shopping|shop|target|walmart|clothing|clothes)\b/, '🛍️'],
+      [/\b(health|pharmacy|medical|doctor)\b/, '💊'],
+      [/\b(pet|pets|dog|cat)\b/, '🐾'],
+      [/\b(car|gas station|transport|uber|lyft)\b/, '🚗'],
+      [/\b(home|household|house)\b/, '🏠']
+    ];
+    function insightEmoji(text) {
+      const s = String(text == null ? '' : text).toLowerCase();
+      // The keyword that appears earliest in the text wins (ties go to the earlier rule).
+      let best = -1, bestAt = Infinity;
+      for (let i = 0; i < INSIGHT_EMOJI_RULES.length; i++) {
+        const m = INSIGHT_EMOJI_RULES[i][0].exec(s);
+        if (m && m.index < bestAt) { bestAt = m.index; best = i; }
+      }
+      return best < 0 ? '•' : INSIGHT_EMOJI_RULES[best][1];
+    }
+    // vs-last-month pill: spending down = green ▼, up = rose ▲, unchanged = flat, no data = flat "No <month> data yet".
+    function insightDeltaPill(pct, lastMonthName) {
+      const name = lastMonthName ? String(lastMonthName) : 'last month';
+      if (pct === null || pct === undefined || pct === '' || !isFinite(Number(pct))) return { dir: 'none', cls: 'flat', arrow: '', pctText: '', label: 'No ' + name + ' data yet' };
+      const p = Number(pct), n = Math.abs(Math.round(p));
+      if (p > 0) return { dir: 'up', cls: 'up', arrow: '▲', pctText: n + '%', label: '▲ ' + n + '% vs ' + name };
+      if (p < 0) return { dir: 'down', cls: 'down', arrow: '▼', pctText: n + '%', label: '▼ ' + n + '% vs ' + name };
+      return { dir: 'flat', cls: 'flat', arrow: '=', pctText: '0%', label: 'Same as ' + name };
+    }
+    function deltaPillHtml(pct, lastMonthName) {
+      const d = insightDeltaPill(pct, lastMonthName);
+      const name = lastMonthName ? String(lastMonthName) : 'last month';
+      if (d.dir === 'none') return '<span class="ih-delta flat">' + esc(d.label) + '</span>';
+      if (d.dir === 'flat') return '<span class="ih-delta flat">= ' + esc(d.label) + '</span>';
+      return '<span class="ih-delta ' + d.cls + '" aria-label="' + esc((d.dir === 'up' ? 'Up ' : 'Down ') + d.pctText + ' vs ' + name) + '">' + d.arrow + ' ' + esc(d.pctText) + ' <small>vs ' + esc(name) + '</small></span>';
+    }
+    // Ask button state: loading shimmer while sending or waiting for Grokito, disabled "Ask again in N min" during the rate limit.
+    function grokitoAskState(o) {
+      o = o || {};
+      if (!o.loaded) return { disabled: true, label: 'Ask Grokito ✨', mode: 'idle', mins: 0 };
+      if (o.busy || o.waiting) return { disabled: true, label: o.busy && !o.waiting ? 'Sending… 💌' : 'Grokito is on it… ✨', mode: 'busy', mins: 0 };
+      const t = o.nextAskAt ? Date.parse(o.nextAskAt) : NaN;
+      const now = typeof o.now === 'number' ? o.now : Date.now();
+      if (isFinite(t) && t > now) {
+        const mins = Math.max(1, Math.ceil((t - now) / 60000));
+        return { disabled: true, label: 'Ask again in ' + mins + ' min', mode: 'cooldown', mins: mins };
+      }
+      return { disabled: false, label: o.hasInsights ? 'Ask Grokito again ✨' : 'Ask Grokito ✨', mode: 'ready', mins: 0 };
+    }
+    // True when Grokito has sent something worth showing.
+    function grokitoHasInsights(ins) {
+      if (!ins || typeof ins !== 'object') return false;
+      const pt = ins.projectedMonthTotal;
+      return !!(ins.headline || ins.projectionNote || (pt !== null && pt !== undefined && pt !== '' && isFinite(Number(pt))) ||
+        asList(ins.observations).length || asList(ins.tips).length || asList(ins.categoryNotes).length);
+    }
+    function insightText(x) { return typeof x === 'object' ? JSON.stringify(x) : String(x); }
+
+    // Hero forecast card for the top of Insights.
+    function forecastHeroHtml(I) {
+      const pct = I.projected > 0 ? Math.min(100, I.spent / I.projected * 100) : 0;
+      const dayPct = I.daysInMonth > 0 ? Math.min(100, I.day / I.daysInMonth * 100) : 0;
+      const methodNote = I.projectionMethod === 'blend'
+        ? 'Early in the month, so this mixes your pace with your usual month.'
+        : 'Based on your daily pace so far (' + money(I.day ? I.spent / I.day : 0) + '/day).';
+      const lastName = monthName(I.lastMonth);
+      let h = '<div class="card ins-hero">' +
+        '<div class="ih-top"><span class="ih-kicker">🔮 ' + esc(monthName(I.month)) + ' forecast</span>' + deltaPillHtml(I.vsLastPct, I.vsLastPct !== null ? lastName : lastName) + '</div>' +
+        '<div class="ih-label">Projected month end</div>' +
+        '<div class="ih-num"><span class="approx">≈</span>' + money(I.projected) + '</div>' +
+        '<div class="ih-sub"><span>So far <b>' + money(I.spent) + '</b></span><span class="dotsep">·</span><span>day ' + I.day + ' of ' + I.daysInMonth + '</span></div>' +
+        '<div class="ih-bar" role="img" aria-label="Day ' + I.day + ' of ' + I.daysInMonth + '"><i style="width:' + dayPct.toFixed(1) + '%"></i></div>' +
+        '<div class="ih-stats">' +
+          '<div class="ih-stat"><div class="k">This month</div><div class="v">' + I.count + (I.count === 1 ? ' expense' : ' expenses') + '</div><div class="s">' + Math.round(pct) + '% of projection</div></div>' +
+          '<div class="ih-stat"><div class="k">Monthly average</div><div class="v">' + (I.pastAvg !== null ? money(I.pastAvg) : '—') + '</div><div class="s">' +
+            (I.pastAvg !== null ? 'last ' + I.pastMonths.length + (I.pastMonths.length === 1 ? ' month' : ' months') : 'needs a full month') + '</div></div>' +
+        '</div>';
+      if (I.vsLastPct !== null) h += '<p class="ih-note">Same days in ' + esc(lastName) + ': ' + money(I.lastToDate) + ' · ' + esc(methodNote) + '</p>';
+      else h += '<p class="ih-note">' + esc(methodNote) + '</p>';
+      return h + '</div>';
+    }
+    // INSIGHTS_UI_END
+
     function budgetsLinkHtml() {
-      return '<button type="button" class="bud-link" onclick="switchTab(\'budgets\')">🎯 ' +
-        (hasBudgets() ? 'See how your budgets are tracking' : 'Set monthly budgets') + ' in the Budgets tab ›</button>';
+      if (!hasBudgets()) {
+        return '<button type="button" class="bud-link ins-bud is-empty" onclick="switchTab(\'budgets\')" aria-label="Set monthly budgets in the Budgets tab">' +
+          '<span class="ib-ico">🎯</span><span class="ib-main"><span class="ib-line"><b>Budgets</b><span>· none set yet</span></span></span><span class="ib-cta">Set a budget</span></button>';
+      }
+      const rows = budgetRows(budgets, monthExpenses(), budgetKeys());
+      const total = rows.filter(r => r.key === 'Total')[0];
+      let spent, budget, scope;
+      if (total) { spent = total.spent; budget = total.budget; scope = ''; }
+      else {
+        spent = r2(rows.reduce((s, r) => s + r.spent, 0));
+        budget = r2(rows.reduce((s, r) => s + r.budget, 0));
+        scope = ' · ' + rows.length + (rows.length === 1 ? ' category' : ' categories');
+      }
+      const pct = budgetPct(spent, budget), level = budgetLevel(spent, budget);
+      return '<button type="button" class="bud-link ins-bud" onclick="switchTab(\'budgets\')" aria-label="Open the Budgets tab">' +
+        '<span class="ib-ico">🎯</span><span class="ib-main"><span class="ib-line"><b>Budgets</b><span>· ' + money(spent) + ' of ' + money(budget) + esc(scope) + '</span><span class="ib-pct pct-' + level + '">' + pct + '%</span></span>' +
+        '<span class="ib-bar" role="img" aria-label="' + pct + '% of budget used"><i class="lvl-' + level + '" style="width:' + Math.min(100, pct) + '%"></i></span></span>' +
+        '<span class="ib-go" aria-hidden="true">›</span></button>';
     }
     // Budgets tab: the same card that used to be in Insights (rows, bars, %, left/over, pace warning, Edit, empty state).
     function renderBudgets() {
@@ -1278,41 +1478,78 @@
     }
     function asList(v) { return (Array.isArray(v) ? v : (v ? [v] : [])).filter(x => x !== null && x !== undefined && String(x).trim() !== ''); }
 
+    let grokitoCooldownTimer = null;
     function renderGrokito() {
       const el = $('grokitoCard'); if (!el) return;
+      el.classList.add('gk');
       const g = grokito || {};
+      clearTimeout(grokitoCooldownTimer);
       if (grokito && g.configured === false) {
-        el.innerHTML = '<h3>🤖 Connect Grokito to unlock smart insights</h3><p class="hint">Ask Grokito in chat to finish linking SnapTrack, and this button will light up.</p>';
+        el.innerHTML = '<div class="gk-head"><div class="gk-ava" aria-hidden="true">🐷<span class="sp">✨</span></div><div class="gk-titles"><div class="gk-name">Grokito’s take</div></div></div>' +
+          '<div class="gk-empty"><div class="t">🤖 Connect Grokito to unlock smart insights</div><p class="hint">Ask Grokito in chat to finish linking SnapTrack, and this button will light up.</p></div>';
         return;
       }
       const pending = g.status === 'pending';
       const timedOut = pending && (Date.parse(g.requestedAt) || 0) + GROKITO_POLL_MAX_MS < Date.now();
-      let h = '<h3>🤖 Grokito’s take</h3>';
-      if (!g.insights && !pending) h += '<p class="hint">Get a friendly read on your spending: a month-end guess, patterns and saving tips.</p>';
       const waiting = pending && !timedOut;
-      h += '<button class="btn primary" id="askGrokitoBtn"' + (waiting || grokitoBusy || !grokito ? ' disabled' : '') + '>' + (waiting ? 'Grokito is on it…' : 'Ask Grokito ✨') + '</button>';
-      if (waiting) h += '<div class="g-status"><span class="spin"></span><span>Grokito is thinking… usually 1–3 minutes</span></div>';
-      else if (timedOut) h += '<div class="g-status warn">Grokito is taking longer than usual 🐢 Try again in a little while.</div>';
-      if (grokitoMsg) h += '<div class="g-status warn">' + esc(grokitoMsg) + '</div>';
-
       const ins = g.insights;
-      if (ins && typeof ins === 'object') {
-        if (ins.headline) h += '<div class="g-head">' + esc(ins.headline) + '</div>';
+      const has = grokitoHasInsights(ins);
+      const ago = g.receivedAt ? timeAgo(g.receivedAt) : '';
+      let h = '<div class="gk-head"><div class="gk-ava" aria-hidden="true">🐷<span class="sp">✨</span></div><div class="gk-titles"><div class="gk-name">Grokito’s take</div>' +
+        '<div class="gk-ago">' + (has && ago ? 'Updated ' + esc(ago) : waiting ? 'Working on a fresh read…' : 'Smart insights from your spending') + '</div></div></div>';
+
+      if (has) {
+        if (ins.headline) h += '<blockquote class="gk-quote">' + esc(ins.headline) + '</blockquote>';
         const pt = Number(ins.projectedMonthTotal);
-        if ((ins.projectedMonthTotal !== null && ins.projectedMonthTotal !== undefined && ins.projectedMonthTotal !== '' && isFinite(pt)) || ins.projectionNote) {
-          h += '<div class="g-proj"><div class="kpi" style="background:none;padding:0"><div class="k">Grokito’s month-end guess</div></div>' +
-            (isFinite(pt) && ins.projectedMonthTotal !== null && ins.projectedMonthTotal !== '' ? '<div class="v">≈ ' + money(pt) + '</div>' : '') +
-            (ins.projectionNote ? '<p class="hint">' + esc(ins.projectionNote) + '</p>' : '') + '</div>';
+        const hasPt = ins.projectedMonthTotal !== null && ins.projectedMonthTotal !== undefined && ins.projectedMonthTotal !== '' && isFinite(pt);
+        if (hasPt || ins.projectionNote) {
+          h += '<div class="gk-guess"><div class="gg-e" aria-hidden="true">🔮</div><div class="gg-main"><div class="k">Grokito’s month-end guess</div>' +
+            (hasPt ? '<div class="v">≈ ' + money(pt) + '</div>' : '') +
+            (ins.projectionNote ? '<p class="hint">' + esc(ins.projectionNote) + '</p>' : '') + '</div></div>';
         }
-        const sec = (title, icon, items) => items.length ? '<div class="g-sec">' + title + '</div><ul class="g-list">' + items.map(x => '<li><b>' + icon + '</b><span>' + esc(typeof x === 'object' ? JSON.stringify(x) : x) + '</span></li>').join('') + '</ul>' : '';
-        h += sec('What we noticed', '👀', asList(ins.observations));
-        h += sec('By category', '🧺', asList(ins.categoryNotes));
-        h += sec('Saving tips', '💡', asList(ins.tips));
-        if (g.receivedAt) h += '<div class="g-ago">Updated ' + esc(timeAgo(g.receivedAt)) + '</div>';
+        const obs = asList(ins.observations);
+        if (obs.length) {
+          h += '<div class="gk-sec">What we noticed</div><div class="gk-obs">' + obs.map(x => {
+            const t = insightText(x);
+            return '<div class="gk-obs-row"><span class="gk-obs-ico" aria-hidden="true">' + insightEmoji(t) + '</span><span class="gk-obs-txt">' + esc(t) + '</span></div>';
+          }).join('') + '</div>';
+        }
+        const tips = asList(ins.tips);
+        if (tips.length) {
+          h += '<div class="gk-sec">Saving tips</div><div class="gk-tips">' + tips.map((x, i) =>
+            '<div class="gk-tip"><span class="n">' + (i + 1) + '</span><span class="t">' + esc(insightText(x)) + '</span><span class="bulb" aria-hidden="true">💡</span></div>').join('') + '</div>';
+        }
+        const notes = asList(ins.categoryNotes);
+        if (notes.length) {
+          h += '<details class="gk-more"' + (grokitoMoreOpen ? ' open' : '') + '><summary>🧺 More details · by category</summary><div class="gk-obs">' + notes.map(x => {
+            const t = insightText(x);
+            return '<div class="gk-obs-row"><span class="gk-obs-ico" aria-hidden="true">' + insightEmoji(t) + '</span><span class="gk-obs-txt">' + esc(t) + '</span></div>';
+          }).join('') + '</div></details>';
+        }
+      } else if (!waiting) {
+        h += '<div class="gk-empty"><div class="big">💭</div><div class="t">No insights yet</div><p class="hint">Get a friendly read on your spending: a month-end guess, patterns and saving tips.</p></div>';
       }
+
+      const st = grokitoAskState({ loaded: !!grokito, busy: grokitoBusy, waiting: waiting, nextAskAt: g.nextAskAt, hasInsights: has });
+      h += '<button type="button" class="gk-ask ' + st.mode + '" id="askGrokitoBtn"' + (st.disabled ? ' disabled' : '') + '>' + esc(st.label) + '</button>';
+      if (waiting) h += '<div class="gk-status"><span class="spin"></span><span>Grokito is thinking… usually 1–3 minutes</span></div>';
+      else if (timedOut) h += '<div class="gk-status warn">Grokito is taking longer than usual 🐢 Try again in a little while.</div>';
+      if (grokitoMsg) h += '<div class="gk-status warn">' + esc(grokitoMsg) + '</div>';
+      // Keep the "More details" open/closed choice across re-renders.
+      const prevMore = el.querySelector ? el.querySelector('.gk-more') : null;
+      if (prevMore) grokitoMoreOpen = !!prevMore.open;
       el.innerHTML = h;
+      const more = el.querySelector ? el.querySelector('.gk-more') : null;
+      if (more && more.addEventListener) more.addEventListener('toggle', () => { grokitoMoreOpen = !!more.open; });
       const b = $('askGrokitoBtn'); if (b) b.onclick = askGrokitoNow;
+      // Refresh the cooldown label when the rate limit ends (or each minute while it counts down).
+      if (st.mode === 'cooldown') {
+        const left = Date.parse(g.nextAskAt) - Date.now();
+        const toNextMinute = left - (st.mins - 1) * 60000;
+        grokitoCooldownTimer = setTimeout(() => { if (tab === 'insights') renderGrokito(); }, Math.max(1000, Math.min(left, toNextMinute) + 250));
+      }
     }
+    let grokitoMoreOpen = false;
 
     function stopGrokitoPoll() { clearTimeout(grokitoTimer); grokitoTimer = null; }
     function scheduleGrokitoPoll() {
