@@ -200,6 +200,41 @@
       .btn.ghost, .btn.danger { padding: 14px 12px; }
       .actions { gap: 8px; }
     }
+    /* Smart sort chips, subcategory select, item list */
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; line-height: 1.5; background: #f3efff; color: #6b4fd8;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .chip.items { background: #fff0f5; color: var(--pink-deep); }
+    .chip.failed { background: #fff3ea; color: #c2410c; }
+    .chip.sorting {
+      color: #7c5cff; background: linear-gradient(90deg, #f3efff 0%, #ffe3ef 40%, #fff7d6 50%, #ffe3ef 60%, #f3efff 100%);
+      background-size: 250% 100%; animation: shimmer 1.6s linear infinite;
+    }
+    @keyframes shimmer { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+    @media (prefers-reduced-motion: reduce) { .chip.sorting { animation: none; } }
+    .field select {
+      width: 100%; font: inherit; font-size: 16px; color: var(--ink); border: 2px solid var(--line); border-radius: 14px;
+      padding: 12px; outline: none; background: #fff;
+    }
+    .field select:focus { border-color: var(--pink); }
+    .smart-box { margin-top: 12px; background: linear-gradient(135deg, #fff0f6, #f3efff); border-radius: 18px; padding: 12px; }
+    .smart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .smart-head .st { font-size: 13px; font-weight: 800; color: #7c5cff; min-width: 0; }
+    .smart-head .st.warn { color: #c2410c; }
+    .sort-btn {
+      border: 0; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+      color: #fff; background: linear-gradient(135deg, var(--pink), var(--lav)); flex: 0 0 auto;
+    }
+    .sort-btn:disabled { opacity: .6; cursor: default; }
+    .it-list { margin-top: 10px; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+    .it-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; background: #fff; border-radius: 12px; padding: 8px 10px; }
+    .it-row .n { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .it-row .p { font-size: 14px; font-weight: 800; text-align: right; }
+    .it-row .d { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+    .bar-row .name small { font-weight: 700; color: var(--muted); }
     /* Insights tab */
     @media (max-width: 400px) { .tab { font-size: 14px; padding: 10px 4px; } }
     .card {
@@ -318,6 +353,14 @@
         <label>Category</label>
         <div class="cat-grid" id="catGrid"></div>
       </div>
+      <div class="field" id="subField" style="display:none">
+        <label for="expSub">Subcategory</label>
+        <select id="expSub"></select>
+      </div>
+      <div class="smart-box" id="smartBox" style="display:none">
+        <div class="smart-head"><span class="st" id="smartStatus"></span><button type="button" class="sort-btn" id="sortAgainBtn">✨ Sort again</button></div>
+        <div class="it-list" id="itemList"></div>
+      </div>
       <div class="field">
         <label for="expMerchant">Store / Merchant</label>
         <input id="expMerchant" placeholder="Where did you spend?" autocomplete="off">
@@ -423,6 +466,7 @@
         recurring = (data.recurring || []).filter(r => !r.error);
         render();
         setStatus('Synced', 'ok');
+        updateSortPoll();
       }).withFailureHandler(err => {
         setStatus('Error', 'err');
         console.error(err);
@@ -455,7 +499,7 @@
         html += '<div class="item editable" data-kind="exp" data-id="' + esc(e.id) + '" role="button" tabindex="0" aria-label="Edit expense">' +
           '<div class="icon" style="background:' + c.c + '">' + c.e + '</div>' +
           '<div class="meta"><div class="merchant">' + esc(e.merchant || c.name) + '</div>' +
-          '<div class="note">' + esc(e.notes ? e.notes : c.name) + '</div></div>' +
+          '<div class="note">' + esc(e.notes ? e.notes : c.name) + '</div>' + rowChips(e) + '</div>' +
           '<div class="amt">' + money(e.amount) + '</div>' +
           '<button class="edit" aria-label="Edit" data-act="edit">✏️</button>' +
           '<button class="del" aria-label="Delete" data-act="del">🗑</button>' +
@@ -510,7 +554,7 @@
         '<button type="button" class="cat-btn' + (c.name === selectedCat ? ' sel' : '') + '" onclick="pickCat(\'' + c.name + '\')"><span>' + c.e + '</span>' + c.name + '</button>'
       ).join('');
     }
-    window.pickCat = name => { selectedCat = name; renderCatGrid(); };
+    window.pickCat = name => { selectedCat = name; renderCatGrid(); if (editingExpenseId !== null) renderSubSelect(); };
 
     function openModal(id) { $(id).classList.add('open'); }
     function closeModal(id) { $(id).classList.remove('open'); }
@@ -529,6 +573,7 @@
         resetScan();
         selectedCat = 'Groceries';
         renderCatGrid();
+        setSmartUi(null);
         openModal('expenseModal');
         setTimeout(() => $('expAmount').focus(), 150);
       } else {
@@ -554,16 +599,21 @@
         notes: $('expNotes').value.trim()
       };
       const isEdit = editingExpenseId !== null;
-      if (isEdit) expense.id = editingExpenseId;
+      if (isEdit) { expense.id = editingExpenseId; expense.subcategory = $('expSub').value || ''; }
+      const receiptText = isEdit ? '' : String(lastReceiptText || '').slice(0, 6000);
       const btn = $('saveExpenseBtn'); btn.disabled = true; btn.textContent = 'Saving…';
       const run = google.script.run.withSuccessHandler(() => {
         btn.disabled = false; btn.textContent = 'Save 💖';
-        closeModal('expenseModal'); toast(isEdit ? 'Updated! ✨' : 'Saved! 🎉'); loadData();
+        closeModal('expenseModal'); toast(isEdit ? 'Updated! ✨' : 'Saved! 🎉');
+        if (!isEdit) { sortPollStart = 0; lastReceiptText = ''; }
+        loadData();
       }).withFailureHandler(err => {
         btn.disabled = false; btn.textContent = 'Save 💖';
         toast('Could not save 😢'); console.error(err);
       });
-      if (isEdit) run.updateExpense(expense); else run.saveExpense(expense);
+      if (isEdit) run.updateExpense(expense);
+      else if (receiptText) run.saveExpense(expense, { receiptText: receiptText });
+      else run.saveExpense(expense);
     };
 
     $('saveRecurringBtn').onclick = () => {
@@ -596,6 +646,7 @@
       resetScan();
       selectedCat = e.category || 'Other';
       renderCatGrid();
+      setSmartUi(e);
       openModal('expenseModal');
     }
 
@@ -636,6 +687,115 @@
       google.script.run.withSuccessHandler(() => { toast('Deleted'); loadData(); }).deleteRecurring(id);
     };
 
+
+    // ================= Smart sort (Grokito sorts new entries into subcategories and items) =================
+    let taxonomy = null, lastReceiptText = '';
+    let sortPollTimer = null, sortPollStart = 0;
+    const SORT_POLL_MS = 20000, SORT_POLL_MAX_MS = 5 * 60 * 1000;
+
+    function loadTaxonomy() {
+      google.script.run.withSuccessHandler(t => {
+        if (!t || !Array.isArray(t.categories)) return;
+        taxonomy = t;
+        if (expenses.length) render();
+        if (editingExpenseId !== null) renderSubSelect();
+      }).withFailureHandler(err => console.error(err)).getTaxonomy();
+    }
+    function subList(cat) {
+      const c = taxonomy && Array.isArray(taxonomy.categories) ? taxonomy.categories.find(x => x && x.name === cat) : null;
+      return c && Array.isArray(c.subcategories) ? c.subcategories : [];
+    }
+    function subInfo(cat, sub) {
+      const s = subList(cat).find(x => x && x.name === sub);
+      return { name: sub, e: s && s.emoji ? String(s.emoji) : '🏷️' };
+    }
+    function itemsOf(e) { return e && Array.isArray(e.items) ? e.items.filter(it => it && String(it.name || '').trim() !== '') : []; }
+    function sortPollActive() { return !!sortPollStart && Date.now() - sortPollStart < SORT_POLL_MAX_MS; }
+
+    function rowChips(e) {
+      let h = '';
+      if (e.subcategory) { const s = subInfo(e.category, e.subcategory); h += '<span class="chip">' + esc(s.e) + ' ' + esc(s.name) + '</span>'; }
+      const n = itemsOf(e).length;
+      if (n) h += '<span class="chip items">🧾 ' + n + (n === 1 ? ' item' : ' items') + '</span>';
+      if (e.sortStatus === 'pending') h += (!sortPollStart || sortPollActive()) ? '<span class="chip sorting">✨ sorting…</span>' : '<span class="chip">✨ waiting for Grokito</span>';
+      return h ? '<div class="chips">' + h + '</div>' : '';
+    }
+
+    // While any row is pending, re-read the data every 20 s for up to 5 minutes.
+    function updateSortPoll() {
+      clearTimeout(sortPollTimer); sortPollTimer = null;
+      if (!expenses.some(e => e.sortStatus === 'pending')) { sortPollStart = 0; return; }
+      if (!sortPollStart) sortPollStart = Date.now();
+      if (!sortPollActive()) { render(); return; }
+      sortPollTimer = setTimeout(() => { sortPollTimer = null; loadData(); }, SORT_POLL_MS);
+    }
+
+    function renderSubSelect() {
+      const sel = $('expSub'); if (!sel) return;
+      const cur = sel.getAttribute('data-cur') || '';
+      const subs = subList(selectedCat);
+      let opts = '<option value="">— Not sorted —</option>';
+      let found = false;
+      subs.forEach(s => {
+        if (!s || !s.name) return;
+        if (s.name === cur) found = true;
+        opts += '<option value="' + esc(s.name) + '"' + (s.name === cur ? ' selected' : '') + '>' + esc((s.emoji ? s.emoji + ' ' : '') + s.name) + '</option>';
+      });
+      if (!taxonomy && cur) { opts += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>'; found = true; }
+      sel.innerHTML = opts;
+      sel.value = found ? cur : '';
+      sel.setAttribute('data-cur', sel.value);
+    }
+
+    function renderItemList(e) {
+      const items = itemsOf(e);
+      if (!items.length) {
+        $('itemList').innerHTML = '<p class="hint" style="margin:4px 2px 0">No items yet. Scan a receipt when you add an expense and Grokito lists what you bought 🧾</p>';
+        return;
+      }
+      $('itemList').innerHTML = items.map(it => {
+        const s = it.subcategory ? subInfo(it.category || e.category, it.subcategory) : null;
+        const qty = Number(it.qty);
+        const price = (it.price === null || it.price === undefined || it.price === '' || !isFinite(Number(it.price))) ? '' : money(it.price);
+        return '<div class="it-row"><div class="n">' + esc(it.name) + '</div><div class="p">' + esc(price) + '</div>' +
+          '<div class="d">' + (isFinite(qty) && qty > 0 ? '<span>×' + esc(qty) + '</span>' : '') +
+          (s ? '<span class="chip">' + esc(s.e) + ' ' + esc(s.name) + '</span>' : '') + '</div></div>';
+      }).join('');
+    }
+
+    // Edit sheet: subcategory select, item list and "Sort again" only when editing an existing expense.
+    function setSmartUi(e) {
+      const editing = !!e;
+      $('subField').style.display = editing ? '' : 'none';
+      $('smartBox').style.display = editing ? '' : 'none';
+      $('expSub').setAttribute('data-cur', editing ? (e.subcategory || '') : '');
+      $('expSub').value = '';
+      if (!editing) { $('expSub').innerHTML = ''; return; }
+      renderSubSelect();
+      renderItemList(e);
+      const st = $('smartStatus');
+      st.className = 'st' + (e.sortStatus === 'failed' ? ' warn' : '');
+      st.textContent = e.sortStatus === 'pending' ? '✨ Grokito is sorting this…'
+        : e.sortStatus === 'done' ? '✨ Sorted by Grokito'
+        : e.sortStatus === 'failed' ? "Grokito couldn't sort this one 🙈"
+        : '✨ Smart sort';
+      const b = $('sortAgainBtn'); b.disabled = false; b.textContent = '✨ Sort again';
+    }
+
+    $('expSub').onchange = () => $('expSub').setAttribute('data-cur', $('expSub').value || '');
+    $('sortAgainBtn').onclick = () => {
+      if (editingExpenseId === null) return;
+      const id = editingExpenseId;
+      const b = $('sortAgainBtn'); b.disabled = true; b.textContent = 'Sending…';
+      google.script.run.withSuccessHandler(r => {
+        b.disabled = false; b.textContent = '✨ Sort again';
+        if (r && r.ok) { closeModal('expenseModal'); toast(r.message || 'Sent to Grokito ✨'); sortPollStart = 0; loadData(); }
+        else toast((r && r.message) || "Couldn't reach Grokito 😢");
+      }).withFailureHandler(err => {
+        b.disabled = false; b.textContent = '✨ Sort again';
+        toast("Couldn't reach Grokito 😢"); console.error(err);
+      }).requestSmartSort(id);
+    };
 
     // ================= Insights (plain math in the browser, free) =================
     // INSIGHTS_MATH_START
@@ -697,6 +857,27 @@
       return t.map(r2);
     }
 
+    // "What you buy": spend by category → subcategory. Uses item prices when an expense has priced items,
+    // otherwise the whole expense amount under its own subcategory ('' = not sorted yet).
+    function aggregateSubcategories(list, limit) {
+      const by = {}; let total = 0;
+      (list || []).forEach(e => {
+        if (!e || e.error) return;
+        const cat = e.category || 'Other';
+        const items = Array.isArray(e.items) ? e.items.filter(it => it && it.price !== null && it.price !== undefined && it.price !== '' && isFinite(Number(String(it.price).replace(',', '.')))) : [];
+        const add = (c, s, v) => {
+          const k = c + '\u0001' + s;
+          const b = by[k] || (by[k] = { category: c, subcategory: s, total: 0, count: 0 });
+          b.total += v; b.count += 1; total += v;
+        };
+        if (items.length) items.forEach(it => add(it.category || cat, String(it.subcategory || ''), Number(String(it.price).replace(',', '.'))));
+        else add(cat, String(e.subcategory || ''), amt(e));
+      });
+      return Object.keys(by).map(k => by[k]).filter(b => r2(b.total) > 0)
+        .map(b => ({ category: b.category, subcategory: b.subcategory, total: r2(b.total), count: b.count, pct: total > 0 ? Math.round(b.total / total * 1000) / 10 : 0 }))
+        .sort((a, b) => b.total - a.total).slice(0, limit || 8);
+    }
+
     function computeInsights(all, today) {
       const list = (all || []).filter(e => e && !e.error && /^\d{4}-\d{2}-\d{2}$/.test(dayKey(e)) && dayKey(e) <= today);
       const month = today.slice(0, 7), day = Number(today.slice(8, 10)), dim = daysInMonthOf(month);
@@ -739,6 +920,7 @@
         categories: aggregateCategories(monthItems.length ? monthItems : recent),
         categoriesScope: monthItems.length ? 'month' : '90d',
         merchants: aggregateMerchants(recent, 5),
+        subcategories: aggregateSubcategories(monthItems.length ? monthItems : recent, 8),
         biggest: biggest ? { merchant: biggest.merchant || '', category: biggest.category || 'Other', amount: r2(amt(biggest)), date: dayKey(biggest), notes: biggest.notes || '' } : null,
         weekdays: weekdayTotals(recent),
         recentCount: recent.length
@@ -790,6 +972,18 @@
             const ci = catInfo(c.name);
             return '<div class="bar-row"><div class="e">' + ci.e + '</div><div style="min-width:0"><div class="name">' + esc(ci.name) + '</div><div class="track"><i style="width:' + Math.max(3, c.total / max * 100).toFixed(1) + '%"></i></div></div>' +
               '<div class="val">' + money(c.total) + '<small>' + c.pct + '%</small></div></div>';
+          }).join('') + '</div>';
+      }
+
+      // What you buy (subcategories, item-level when Grokito itemized a receipt)
+      if (I.subcategories.length && I.subcategories.some(s => s.subcategory)) {
+        const smax = I.subcategories[0].total || 1;
+        h += '<div class="card"><h3>🛍️ What you buy</h3><p class="hint">' + (I.categoriesScope === 'month' ? 'This month' : 'Last 90 days') + ' · sorted by Grokito</p>' +
+          I.subcategories.map(s => {
+            const ci = catInfo(s.category);
+            const si = s.subcategory ? subInfo(s.category, s.subcategory) : { name: 'Not sorted yet', e: ci.e };
+            return '<div class="bar-row"><div class="e">' + esc(si.e) + '</div><div style="min-width:0"><div class="name"><small>' + esc(ci.name) + ' → </small>' + esc(si.name) + '</div><div class="track"><i style="width:' + Math.max(3, s.total / smax * 100).toFixed(1) + '%"></i></div></div>' +
+              '<div class="val">' + money(s.total) + '<small>' + s.pct + '%</small></div></div>';
           }).join('') + '</div>';
       }
 
@@ -1063,6 +1257,7 @@
 
     function resetScan() {
       scanRun++;
+      lastReceiptText = '';
       $('receiptInput').value = '';
       $('scanThumb').style.display = 'none';
       $('scanThumb').removeAttribute('src');
@@ -1146,6 +1341,7 @@
         const result = await worker.recognize(canvas);
         if (run !== scanRun) return;
         const text = (result && result.data && result.data.text) || '';
+        lastReceiptText = String(text).slice(0, 6000);   // sent with the new expense so Grokito can itemize it
         const parsed = parseReceiptText(text);
         const filled = [];
         if (parsed.amount !== null && parsed.amount > 0) {
@@ -1182,7 +1378,7 @@
       }
     };
 
-    document.addEventListener('DOMContentLoaded', () => { loadData(); refreshGrokito(); });
+    document.addEventListener('DOMContentLoaded', () => { loadTaxonomy(); loadData(); refreshGrokito(); });
   </script>
   <script src="./pwa.js"></script>
 </body>
