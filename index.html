@@ -209,6 +209,7 @@
     }
     .chip.items { background: #fff0f5; color: var(--pink-deep); }
     .chip.failed { background: #fff3ea; color: #c2410c; }
+    .chip.wallet { background: #e6f4ff; color: #1a6fb5; }
     .chip.sorting {
       color: #7c5cff; background: linear-gradient(90deg, #f3efff 0%, #ffe3ef 40%, #fff7d6 50%, #ffe3ef 60%, #f3efff 100%);
       background-size: 250% 100%; animation: shimmer 1.6s linear infinite;
@@ -236,7 +237,9 @@
     .it-row .d { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
     .bar-row .name small { font-weight: 700; color: var(--muted); }
     /* Insights tab */
-    @media (max-width: 400px) { .tab { font-size: 14px; padding: 10px 4px; } }
+    @media (max-width: 400px) { .tab { font-size: 13px; padding: 10px 2px; white-space: nowrap; } }
+    .hero-bud { cursor: pointer; }
+    .bud-link { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0 4px 12px; font: inherit; font-size: 13px; font-weight: 800; color: var(--pink-deep); cursor: pointer; }
     .card {
       background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px;
       animation: pop .25s ease;
@@ -358,7 +361,7 @@
     <section class="hero">
       <div class="label" id="monthLabel">This month</div>
       <div class="big" id="monthTotal">$0.00</div>
-      <div id="heroBudget" class="hero-bud" style="display:none"></div>
+      <div id="heroBudget" class="hero-bud" style="display:none" role="button" tabindex="0" aria-label="Open budgets" title="Open budgets"></div>
       <div class="row">
         <span class="pill" id="countPill">0 expenses</span>
         <span class="pill" id="allPill">All time $0.00</span>
@@ -371,11 +374,13 @@
     <div class="tabs">
       <button class="tab active" id="tabExpenses">💸 Expenses</button>
       <button class="tab" id="tabRecurring">🔁 Recurring</button>
+      <button class="tab" id="tabBudgets">🎯 Budgets</button>
       <button class="tab" id="tabInsights">✨ Insights</button>
     </div>
 
     <div id="expensesSection"><div id="expensesList"></div></div>
     <div id="recurringSection" style="display:none"><div id="recurringList"></div></div>
+    <div id="budgetsSection" style="display:none"><div id="budgetsBody"></div></div>
     <div id="insightsSection" style="display:none">
       <div id="grokitoCard" class="card grokito"></div>
       <div id="insightsBody"></div>
@@ -582,6 +587,7 @@
         '<button class="del" aria-label="Delete" data-act="del">🗑</button></div>'
       ).join('') || '<div class="empty"><div class="big">🌱</div>No recurring items yet.</div>';
       if (tab === 'insights') renderInsights();
+      if (tab === 'budgets') renderBudgets();
     }
 
     function handleRowTap(ev) {
@@ -605,17 +611,24 @@
       tab = t;
       $('tabExpenses').classList.toggle('active', t === 'expenses');
       $('tabRecurring').classList.toggle('active', t === 'recurring');
+      $('tabBudgets').classList.toggle('active', t === 'budgets');
       $('tabInsights').classList.toggle('active', t === 'insights');
       $('expensesSection').style.display = t === 'expenses' ? '' : 'none';
       $('recurringSection').style.display = t === 'recurring' ? '' : 'none';
+      $('budgetsSection').style.display = t === 'budgets' ? '' : 'none';
       $('insightsSection').style.display = t === 'insights' ? '' : 'none';
-      $('fab').style.display = t === 'insights' ? 'none' : '';
+      $('fab').style.display = (t === 'insights' || t === 'budgets') ? 'none' : '';
       $('fab').textContent = t === 'expenses' ? '＋ Add expense' : '＋ Add item';
       if (t === 'insights') { renderInsights(); refreshGrokito(); } else { stopGrokitoPoll(); }
+      if (t === 'budgets') renderBudgets();
     }
     $('tabExpenses').onclick = () => switchTab('expenses');
     $('tabRecurring').onclick = () => switchTab('recurring');
+    $('tabBudgets').onclick = () => switchTab('budgets');
     $('tabInsights').onclick = () => switchTab('insights');
+    // The hero budget bar opens the Budgets tab (the 🎯 Budget button still opens the budget sheet).
+    $('heroBudget').onclick = () => switchTab('budgets');
+    $('heroBudget').onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); switchTab('budgets'); } };
 
     function renderCatGrid() {
       $('catGrid').innerHTML = CATS.map(c =>
@@ -777,11 +790,14 @@
       const s = subList(cat).find(x => x && x.name === sub);
       return { name: sub, e: s && s.emoji ? String(s.emoji) : '🏷️' };
     }
+    // Auto-imported Google Wallet purchases have notes starting with "Google Wallet".
+    function isWalletEntry(e) { return /^google wallet\b/i.test(String(e && e.notes || '').trim()); }
     function itemsOf(e) { return e && Array.isArray(e.items) ? e.items.filter(it => it && String(it.name || '').trim() !== '') : []; }
     function sortPollActive() { return !!sortPollStart && Date.now() - sortPollStart < SORT_POLL_MAX_MS; }
 
     function rowChips(e) {
       let h = '';
+      if (isWalletEntry(e)) h += '<span class="chip wallet" title="Imported from Google Wallet">📱 Wallet</span>';
       if (e.subcategory) { const s = subInfo(e.category, e.subcategory); h += '<span class="chip">' + esc(s.e) + ' ' + esc(s.name) + '</span>'; }
       const n = itemsOf(e).length;
       if (n) h += '<span class="chip items">🧾 ' + n + (n === 1 ? ' item' : ' items') + '</span>';
@@ -1062,7 +1078,7 @@
       const el = $('insightsBody'); if (!el) return;
       const I = computeInsights(expenses, localToday());
       if (!I.recentCount && !I.count) {
-        el.innerHTML = '<div class="empty"><div class="big">🔮</div>Add a few expenses and cute insights will show up here!</div>' + budgetsCardHtml(I.projected);
+        el.innerHTML = '<div class="empty"><div class="big">🔮</div>Add a few expenses and cute insights will show up here!</div>' + budgetsLinkHtml();
         return;
       }
       let h = '';
@@ -1079,8 +1095,8 @@
         '<div class="legend"><span>Day ' + I.day + ' of ' + I.daysInMonth + '</span><span>' + Math.round(pct) + '% of projection</span></div>' +
         '<p class="hint" style="margin-top:8px">' + esc(methodNote) + '</p></div>';
 
-      // Budgets card
-      h += budgetsCardHtml(I.projected);
+      // One-line link to the Budgets tab (budgets live there now)
+      h += budgetsLinkHtml();
 
       // Compare card
       let cmp = '<div class="card"><h3>📊 Compared to usual</h3><div class="kpis">';
@@ -1199,6 +1215,16 @@
     }
     function openBudgets() { renderBudgetFields(); openModal('budgetModal'); }
     $('heroBudgetBtn').onclick = openBudgets;
+
+    function budgetsLinkHtml() {
+      return '<button type="button" class="bud-link" onclick="switchTab(\'budgets\')">🎯 ' +
+        (hasBudgets() ? 'See how your budgets are tracking' : 'Set monthly budgets') + ' in the Budgets tab ›</button>';
+    }
+    // Budgets tab: the same card that used to be in Insights (rows, bars, %, left/over, pace warning, Edit, empty state).
+    function renderBudgets() {
+      const el = $('budgetsBody'); if (!el) return;
+      el.innerHTML = budgetsCardHtml(computeInsights(expenses, localToday()).projected);
+    }
 
     $('saveBudgetsBtn').onclick = () => {
       const btn = $('saveBudgetsBtn');

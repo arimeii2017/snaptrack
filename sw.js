@@ -2,7 +2,7 @@
 // App shell: cache-first (opens instantly and offline), refreshed in the background.
 // Apps Script API GETs: network-first, falling back to the last good copy when offline.
 // POSTs (saves, edits, deletes, Ask Grokito) are never intercepted or cached.
-const VERSION = 'snaptrack-v3';
+const VERSION = 'snaptrack-v4';
 const SHELL_CACHE = VERSION + '-shell';
 const API_CACHE = VERSION + '-api';
 const CDN_CACHE = VERSION + '-cdn';
