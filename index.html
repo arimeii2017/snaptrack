@@ -219,6 +219,18 @@
     }
     @keyframes shimmer { from { background-position: 125% 0; } to { background-position: -125% 0; } }
     @media (prefers-reduced-motion: reduce) { .chip.sorting { animation: none; } }
+    /* Photo reads: Grokito is reading the picture */
+    .chip.check { background: #fff7d6; color: #a16207; }
+    .item.reading { position: relative; overflow: hidden; }
+    .item.reading::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.65) 50%, rgba(255,255,255,0) 70%);
+      background-size: 250% 100%; animation: shimmer 1.6s linear infinite;
+    }
+    .item.reading .merchant { color: var(--muted); }
+    .amt-reading { color: var(--muted); letter-spacing: 2px; }
+    .item.read-failed { box-shadow: inset 3px 0 0 #fb923c; }
+    @media (prefers-reduced-motion: reduce) { .item.reading::after { animation: none; } }
     .field select {
       width: 100%; font: inherit; font-size: 16px; color: var(--ink); border: 2px solid var(--line); border-radius: 14px;
       padding: 12px; outline: none; background: #fff;
@@ -649,11 +661,12 @@
           console.error(data);
           return;
         }
-        expenses = (data.expenses || []).filter(e => !e.error);
+        expenses = (data.expenses || []).filter(e => !e.error).map(prepExpense);
         recurring = (data.recurring || []).filter(r => !r.error);
         budgets = cleanBudgets(data.budgets);
         render();
         setStatus('Synced', 'ok');
+        noteFinishedReads();
         updateSortPoll();
       }).withFailureHandler(err => {
         setStatus('Error', 'err');
@@ -670,7 +683,7 @@
       $('monthTotal').textContent = money(monthSum);
       $('countPill').textContent = monthItems.length + (monthItems.length === 1 ? ' expense' : ' expenses');
       $('allPill').textContent = 'All time ' + money(allSum);
-      renderHeroBudget(monthSum, computeInsights(expenses, localToday()).projected);
+      renderHeroBudget(monthSum, computeInsights(settledExpenses(), localToday()).projected);
 
       const byCat = {};
       monthItems.forEach(e => { const k = e.category || 'Other'; byCat[k] = (byCat[k] || 0) + (Number(e.amount) || 0); });
@@ -687,11 +700,13 @@
         const k = dayKey(e);
         if (k !== last) { html += '<div class="day">' + esc(prettyDay(k)) + '</div>'; last = k; }
         const c = catInfo(e.category);
-        html += '<div class="item editable" data-kind="exp" data-id="' + esc(e.id) + '" role="button" tabindex="0" aria-label="Edit expense">' +
-          '<div class="icon" style="background:' + c.c + '">' + c.e + '</div>' +
-          '<div class="meta"><div class="merchant">' + esc(e.merchant || c.name) + '</div>' +
+        const reading = e.sortStatus === 'reading';
+        const rowCls = reading ? ' reading' : (e.sortStatus === 'read-failed' ? ' read-failed' : (e.sortStatus === 'check' ? ' check' : ''));
+        html += '<div class="item editable' + rowCls + '" data-kind="exp" data-id="' + esc(e.id) + '" role="button" tabindex="0" aria-label="' + (e.sortStatus === 'read-failed' ? 'Fix expense' : 'Edit expense') + '">' +
+          '<div class="icon" style="background:' + c.c + '">' + (reading ? '📷' : c.e) + '</div>' +
+          '<div class="meta"><div class="merchant">' + esc(reading ? (e.merchant || 'Reading…') : (e.merchant || (e.sortStatus === 'read-failed' ? 'Receipt photo' : c.name))) + '</div>' +
           '<div class="note">' + esc(e.notes ? e.notes : c.name) + '</div>' + rowChips(e) + '</div>' +
-          '<div class="amt">' + money(e.amount) + '</div>' +
+          '<div class="amt">' + (reading ? '<span class="amt-reading" aria-label="Reading">…</span>' : (e.sortStatus === 'read-failed' && !(Number(e.amount) > 0)) ? '<span class="amt-reading" aria-label="No amount yet">$?</span>' : money(e.amount)) + '</div>' +
           '<button class="edit" aria-label="Edit" data-act="edit">✏️</button>' +
           '<button class="del" aria-label="Delete" data-act="del">🗑</button>' +
         '</div>';
@@ -846,7 +861,9 @@
       $('expenseTitle').textContent = 'Edit expense ✏️';
       $('deleteExpenseBtn').style.display = '';
       $('saveExpenseBtn').textContent = 'Save 💖';
-      $('expAmount').value = (e.amount === null || e.amount === undefined || e.amount === '') ? '' : (Number(e.amount) || 0).toFixed(2);
+      const amtNow = e.sortStatus === 'reading' ? e.guessAmount : e.amount;
+      const noAmt = amtNow === null || amtNow === undefined || amtNow === '' || ((e.sortStatus === 'reading' || e.sortStatus === 'read-failed') && !(Number(amtNow) > 0));
+      $('expAmount').value = noAmt ? '' : (Number(amtNow) || 0).toFixed(2);
       $('expMerchant').value = e.merchant || '';
       $('expNotes').value = e.notes || '';
       const dk = dayKey(e);
@@ -900,6 +917,9 @@
     let taxonomy = null, lastReceiptText = '';
     let sortPollTimer = null, sortPollStart = 0;
     const SORT_POLL_MS = 20000, SORT_POLL_MAX_MS = 5 * 60 * 1000;
+    // Photo reads (Grokito reads the picture): re-read the data every 5 s for up to 3 minutes while any row is 'reading'.
+    const READ_POLL_MS = 5000, READ_POLL_MAX_MS = 3 * 60 * 1000;
+    let readPollStart = 0, readingIds = {};
 
     function loadTaxonomy() {
       google.script.run.withSuccessHandler(t => {
@@ -921,6 +941,28 @@
     function isWalletEntry(e) { return /^google wallet\b/i.test(String(e && e.notes || '').trim()); }
     function itemsOf(e) { return e && Array.isArray(e.items) ? e.items.filter(it => it && String(it.name || '').trim() !== '') : []; }
     function sortPollActive() { return !!sortPollStart && Date.now() - sortPollStart < SORT_POLL_MAX_MS; }
+    function readPollActive() { return !!readPollStart && Date.now() - readPollStart < READ_POLL_MAX_MS; }
+    // Rows Grokito is still reading are kept out of totals, budgets and insights (amount shows as …).
+    function prepExpense(e) {
+      if (e && e.sortStatus === 'reading') { e.guessAmount = e.amount; e.amount = 0; }
+      return e;
+    }
+    function settledExpenses() { return expenses.filter(e => e.sortStatus !== 'reading'); }
+    // Toast when photos Grokito was reading are done.
+    function noteFinishedReads() {
+      const now = {};
+      expenses.forEach(e => { if (e.sortStatus === 'reading') now[String(e.id)] = true; });
+      const done = expenses.filter(e => readingIds[String(e.id)] && !now[String(e.id)]);
+      Object.keys(readingIds).forEach(id => { if (!now[id] && !expenses.some(e => String(e.id) === id)) delete readingIds[id]; });
+      done.forEach(e => { delete readingIds[String(e.id)]; });
+      Object.keys(now).forEach(id => { readingIds[id] = true; });
+      if (!done.length) return;
+      if (done.length > 1) { toast(done.length + ' receipts read ✨', 3000); return; }
+      const e = done[0];
+      if (e.sortStatus === 'read-failed') toast("Grokito couldn't read that photo 🙈 Tap it to fix", 3500);
+      else if (e.sortStatus === 'check') toast('Receipt read, please check it 🧐 ' + money(e.amount) + (e.merchant ? ' · ' + e.merchant : ''), 3500);
+      else toast('Receipt read ✨ ' + money(e.amount) + (e.merchant ? ' · ' + e.merchant : ''), 3000);
+    }
 
     function rowChips(e) {
       let h = '';
@@ -929,16 +971,26 @@
       const n = itemsOf(e).length;
       if (n) h += '<span class="chip items">🧾 ' + n + (n === 1 ? ' item' : ' items') + '</span>';
       if (e.sortStatus === 'pending') h += (!sortPollStart || sortPollActive()) ? '<span class="chip sorting">✨ sorting…</span>' : '<span class="chip">✨ waiting for Grokito</span>';
+      if (e.sortStatus === 'reading') h += (!readPollStart || readPollActive()) ? '<span class="chip sorting">📷 Grokito is reading…</span>' : '<span class="chip">📷 Still reading… pull down to refresh</span>';
+      if (e.sortStatus === 'check') h += '<span class="chip check">🧐 Please check</span>';
+      if (e.sortStatus === 'read-failed') h += '<span class="chip failed">🙈 Couldn\'t read, tap to fix</span>';
       return h ? '<div class="chips">' + h + '</div>' : '';
     }
 
     // While any row is pending, re-read the data every 20 s for up to 5 minutes.
+    // While any photo is being read, every 5 s for up to 3 minutes (whichever is faster while active).
     function updateSortPoll() {
       clearTimeout(sortPollTimer); sortPollTimer = null;
-      if (!expenses.some(e => e.sortStatus === 'pending')) { sortPollStart = 0; return; }
-      if (!sortPollStart) sortPollStart = Date.now();
-      if (!sortPollActive()) { render(); return; }
-      sortPollTimer = setTimeout(() => { sortPollTimer = null; loadData(); }, SORT_POLL_MS);
+      const pending = expenses.some(e => e.sortStatus === 'pending');
+      const reading = expenses.some(e => e.sortStatus === 'reading');
+      if (!pending) sortPollStart = 0;
+      if (!reading) readPollStart = 0;
+      if (!pending && !reading) return;
+      if (pending && !sortPollStart) sortPollStart = Date.now();
+      if (reading && !readPollStart) readPollStart = Date.now();
+      const fast = reading && readPollActive(), slow = pending && sortPollActive();
+      if (!fast && !slow) { render(); return; }
+      sortPollTimer = setTimeout(() => { sortPollTimer = null; loadData(); }, fast ? READ_POLL_MS : SORT_POLL_MS);
     }
 
     function renderSubSelect() {
@@ -985,9 +1037,12 @@
       renderSubSelect();
       renderItemList(e);
       const st = $('smartStatus');
-      st.className = 'st' + (e.sortStatus === 'failed' ? ' warn' : '');
+      st.className = 'st' + (e.sortStatus === 'failed' || e.sortStatus === 'read-failed' || e.sortStatus === 'check' ? ' warn' : '');
       st.textContent = e.sortStatus === 'pending' ? '✨ Grokito is sorting this…'
-        : e.sortStatus === 'done' ? '✨ Sorted by Grokito'
+        : e.sortStatus === 'reading' ? '📷 Grokito is still reading this photo…'
+        : e.sortStatus === 'check' ? '🧐 Grokito read this photo. Please check the amount and date'
+        : e.sortStatus === 'read-failed' ? "Grokito couldn't read this photo 🙈 Please fill it in"
+        : (e.sortStatus === 'done' || e.sortStatus === 'sorted') ? '✨ Sorted by Grokito'
         : e.sortStatus === 'failed' ? "Grokito couldn't sort this one 🙈"
         : '✨ Smart sort';
       const b = $('sortAgainBtn'); b.disabled = false; b.textContent = '✨ Sort again';
@@ -1203,7 +1258,7 @@
 
     function renderInsights() {
       const el = $('insightsBody'); if (!el) return;
-      const I = computeInsights(expenses, localToday());
+      const I = computeInsights(settledExpenses(), localToday());
       if (!I.recentCount && !I.count) {
         el.innerHTML = '<div class="empty"><div class="big">🔮</div>Add a few expenses and cute insights will show up here!</div>' + budgetsLinkHtml();
         return;
@@ -1277,7 +1332,7 @@
     // ================= Budgets 🎯 (stored in the Budgets sheet; repeat every month) =================
     function budgetKeys() { return ['Total'].concat(CATS.map(c => c.name)); }
     function hasBudgets() { return Object.keys(budgets).some(k => budgets[k] > 0); }
-    function monthExpenses() { const m = localToday().slice(0, 7); return expenses.filter(e => dayKey(e).startsWith(m)); }
+    function monthExpenses() { const m = localToday().slice(0, 7); return settledExpenses().filter(e => dayKey(e).startsWith(m)); }
 
     function renderHeroBudget(monthSum, projected) {
       const box = $('heroBudget'); if (!box) return;
@@ -1437,7 +1492,7 @@
     // Budgets tab: the same card that used to be in Insights (rows, bars, %, left/over, pace warning, Edit, empty state).
     function renderBudgets() {
       const el = $('budgetsBody'); if (!el) return;
-      el.innerHTML = budgetsCardHtml(computeInsights(expenses, localToday()).projected);
+      el.innerHTML = budgetsCardHtml(computeInsights(settledExpenses(), localToday()).projected);
     }
 
     $('saveBudgetsBtn').onclick = () => {
@@ -1815,6 +1870,8 @@
     $('receiptInput').onchange = async () => {
       const file = $('receiptInput').files && $('receiptInput').files[0];
       if (!file) return;
+      // New entry: Grokito reads it (no confirm step). Editing an entry or checking a photo: on-phone prefill as before.
+      if (editingExpenseId === null && !photoReviewActive && !photoBusy) { $('receiptInput').value = ''; await smartSinglePhoto(file); return; }
       const run = ++scanRun;
       $('scanBtn').disabled = true;
       $('scanBtn').textContent = '📷 Reading…';
@@ -1897,7 +1954,24 @@
       return { text: (result && result.data && result.data.text) || '', img: img };
     }
 
-    // Single photo: same as a camera scan, prefill the open sheet so the user confirms with one tap.
+    // Single photo while editing (or when Grokito can't take it): prefill the open sheet so the user confirms with one tap.
+    function applyPhotoText(text) {
+      lastReceiptText = String(text || '').slice(0, 6000);
+      const parsed = parseReceiptText(text);
+      const filled = [];
+      if (parsed.amount !== null && parsed.amount > 0) { $('expAmount').value = parsed.amount.toFixed(2); filled.push('amount'); }
+      if (parsed.merchant) { $('expMerchant').value = parsed.merchant; filled.push('store'); }
+      if (parsed.date) { $('expDate').value = parsed.date; filled.push('date'); }
+      if (!$('expNotes').value.trim()) $('expNotes').value = PHOTO_NOTE;
+      if (parsed.amount !== null && parsed.amount > 0) {
+        setScanStatus('Found it! ✨ Check the ' + filled.join(', ') + ' before saving.', null, 'ok');
+        toast('Photo read! 🖼️✨');
+      } else {
+        setScanStatus("Couldn't find the total 🙈 Please type the amount.", null, 'warn');
+        toast("Couldn't find the total, please type it 🙈");
+        setTimeout(() => $('expAmount').focus(), 150);
+      }
+    }
     async function readSinglePhoto(file) {
       const run = ++scanRun;
       setUploadBusy(true);
@@ -1919,22 +1993,7 @@
         setScanStatus('Reading photo… 25%', 25);
         const result = await worker.recognize(canvas);
         if (run !== scanRun) return;
-        const text = (result && result.data && result.data.text) || '';
-        lastReceiptText = String(text).slice(0, 6000);
-        const parsed = parseReceiptText(text);
-        const filled = [];
-        if (parsed.amount !== null && parsed.amount > 0) { $('expAmount').value = parsed.amount.toFixed(2); filled.push('amount'); }
-        if (parsed.merchant) { $('expMerchant').value = parsed.merchant; filled.push('store'); }
-        if (parsed.date) { $('expDate').value = parsed.date; filled.push('date'); }
-        if (!$('expNotes').value.trim()) $('expNotes').value = PHOTO_NOTE;
-        if (parsed.amount !== null && parsed.amount > 0) {
-          setScanStatus('Found it! ✨ Check the ' + filled.join(', ') + ' before saving.', null, 'ok');
-          toast('Photo read! 🖼️✨');
-        } else {
-          setScanStatus("Couldn't find the total 🙈 Please type the amount.", null, 'warn');
-          toast("Couldn't find the total, please type it 🙈");
-          setTimeout(() => $('expAmount').focus(), 150);
-        }
+        applyPhotoText((result && result.data && result.data.text) || '');
       } catch (err) {
         console.error(err);
         if (run !== scanRun) return;
@@ -1943,6 +2002,103 @@
       } finally {
         if (run === scanRun) setUploadBusy(false);
       }
+    }
+
+    // ================= Smart photo reading: Grokito (who can see the picture) reads it =================
+    // The photo is downscaled to 1600 px JPEG (quality 0.8, kept under ~1 MB) and sent with uploadReceiptImage.
+    // The server adds a "Reading…" row right away and Grokito fills it in, usually within a minute.
+    // A quick on-phone pass (only if it finishes within a few seconds) gives guesses and receiptText.
+    // If Grokito can't take the photo (not set up, daily limit, offline), the on-phone reader is used as before.
+    const PHOTO_MAX_SIDE = 1600, PHOTO_QUALITY = 0.8, PHOTO_MAX_BYTES = 1000000, QUICK_OCR_MS = 6000;
+    let quickOcrBusy = false, grokitoPhotosOff = false;
+
+    function base64Size(b64) { const s = String(b64 || ''); const pad = /==$/.test(s) ? 2 : (/=$/.test(s) ? 1 : 0); return Math.max(0, Math.floor(s.length * 3 / 4) - pad); }
+    // Image -> { base64 (JPEG, no data: prefix), canvas (the 1600 px one, also used for the quick read) }
+    function encodePhoto(img) {
+      const steps = [[PHOTO_MAX_SIDE, PHOTO_QUALITY], [PHOTO_MAX_SIDE, 0.65], [1280, 0.6], [1024, 0.5]];
+      let first = null, b64 = '';
+      for (let i = 0; i < steps.length; i++) {
+        const canvas = downscaleImage(img, steps[i][0]);
+        if (!first) first = canvas;
+        b64 = String(canvas.toDataURL('image/jpeg', steps[i][1]) || '').replace(/^data:[^,]*,/, '');
+        if (base64Size(b64) <= PHOTO_MAX_BYTES) break;
+      }
+      return { base64: b64, canvas: first };
+    }
+    // On-phone text, but only if it's quick: gives up after QUICK_OCR_MS (or if a read is still running) and returns ''.
+    function quickOcr(canvas) {
+      if (quickOcrBusy || typeof Tesseract === 'undefined') return Promise.resolve('');
+      quickOcrBusy = true;
+      let timer = null;
+      const job = getOcrWorker(null).then(w => w.recognize(canvas)).then(r => String((r && r.data && r.data.text) || ''));
+      const done = () => { quickOcrBusy = false; clearTimeout(timer); };
+      job.then(done, done);
+      return Promise.race([job.catch(() => ''), new Promise(res => { timer = setTimeout(() => res(''), QUICK_OCR_MS); })]);
+    }
+    async function preparePhoto(file) {
+      const img = await loadImageFile(file);
+      const enc = encodePhoto(img);
+      let text = '';
+      try { text = String(await quickOcr(enc.canvas) || ''); } catch (err) { text = ''; }
+      const parsed = parseReceiptText(text);
+      const sure = !!(parsed.confident && parsed.amount > 0);
+      return { img: img, base64: enc.base64, text: text.slice(0, 6000), parsed: parsed, sure: sure,
+        item: { amount: parsed.amount, merchant: parsed.merchant || '', date: parsed.date || localToday(), text: text } };
+    }
+    function callServer(name, arg) {
+      return new Promise((resolve, reject) => { google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](arg); });
+    }
+    // -> { ok: true, id, status } or { ok: false, error, message }
+    async function sendPhotoToGrokito(p) {
+      if (grokitoPhotosOff) return { ok: false, error: 'off' };
+      let res = null;
+      try {
+        res = await callServer('uploadReceiptImage', {
+          imageBase64: p.base64, mimeType: 'image/jpeg',
+          expense: { amount: p.sure ? r2(p.parsed.amount) : null, date: p.parsed.date || null, merchant: p.parsed.merchant || '', notes: PHOTO_NOTE },
+          receiptText: p.text
+        });
+      } catch (err) { console.error(err); return { ok: false, error: 'network' }; }
+      if (!res || res.ok !== true || res.id === undefined || res.id === null) {
+        const error = (res && res.error) || 'unavailable';
+        if (error === 'not-configured' || error === 'daily-limit') grokitoPhotosOff = true;
+        return { ok: false, error: error, message: res && res.message };
+      }
+      if (res.status !== 'read-failed') { readingIds[String(res.id)] = true; readPollStart = 0; }
+      return res;
+    }
+
+    // Camera scan or one photo for a new entry: hand it to Grokito, close the sheet, no confirm step.
+    async function smartSinglePhoto(file) {
+      const run = ++scanRun;
+      photoReviewActive = false;
+      setUploadBusy(true);
+      closeModal('expenseModal');
+      toast('Grokito is reading your receipt… ✨', 8000);
+      let p = null;
+      try { p = await preparePhoto(file); } catch (err) { console.error(err); }
+      if (!p) { setUploadBusy(false); toast("Couldn't open that photo 🙈"); return; }
+      if (p.sure && isDuplicateExpense(p.item, expenses) &&
+          !confirm('Looks like this one is already in SnapTrack (' + money(p.parsed.amount) + (p.item.merchant ? ' at ' + p.item.merchant : '') + '). Add it anyway?')) {
+        setUploadBusy(false); toast('Skipped, already added 👍'); return;
+      }
+      const res = await sendPhotoToGrokito(p);
+      setUploadBusy(false);
+      if (res.ok) {
+        if (res.status === 'read-failed') toast(res.message || "Couldn't reach Grokito 😢 Tap the new entry to fill it in", 4500);
+        else toast('Grokito is reading your receipt… ✨', 3500);
+        sortPollStart = 0;
+        loadData();
+        return;
+      }
+      // Grokito couldn't take it: the on-phone reader prefills the sheet as before (if nothing else was opened meanwhile).
+      if (run !== scanRun) { toast(res.message || "Couldn't reach Grokito 😢 Please add it by hand.", 4000); return; }
+      editingExpenseId = null;
+      openModal('expenseModal');
+      if (!p.text) { await readSinglePhoto(file); return; }
+      $('scanThumb').src = downscaleImage(p.img, 160).toDataURL('image/jpeg', 0.7);
+      $('scanThumb').style.display = '';
+      applyPhotoText(p.text);
     }
 
     function normMerchantName(s) {
@@ -1968,38 +2124,45 @@
       });
     }
 
-    // Several photos: read one by one, auto-save confident ones, queue the rest for review.
+    // Several photos: one by one, each goes to Grokito (a "Reading…" row appears for it).
+    // Duplicates are skipped only when the quick on-phone guess is sure. If Grokito can't take a photo,
+    // the on-phone result is used as before: sure ones are saved, the rest are queued for review.
     async function processPhotoBatch(files) {
-      const run = ++scanRun;
+      ++scanRun;
       setUploadBusy(true);
       closeModal('expenseModal');
-      const added = [], review = [];
-      let dupes = 0, failed = 0;
+      const added = [], review = [], sent = [];
+      let dupes = 0, notReached = 0;
       const seen = [];   // expenses added in this batch (duplicate check inside the batch too)
       for (let i = 0; i < files.length; i++) {
-        if (run !== scanRun) { setUploadBusy(false); return; }
         toast('Reading ' + (i + 1) + ' of ' + files.length + '… 🖼️', 60000);
-        let text = '', parsed = { amount: null, merchant: null, date: null, confident: false };
+        let p = null;
+        try { p = await preparePhoto(files[i]); } catch (err) { console.error(err); }
+        if (!p) { review.push({ amount: null, merchant: '', date: localToday(), text: '' }); continue; }
+        const guess = p.sure ? { amount: r2(p.parsed.amount), date: p.item.date, merchant: p.item.merchant } : null;
+        if (guess && isDuplicateExpense(guess, expenses.concat(seen))) { dupes++; continue; }
+        const res = await sendPhotoToGrokito(p);
+        if (res.ok) {
+          sent.push(res.id);
+          if (res.status === 'read-failed') notReached++;
+          if (guess) seen.push(guess);
+          loadData();
+          continue;
+        }
+        if (!p.sure) { review.push(p.item); continue; }
+        const expense = { amount: guess.amount, date: guess.date, category: 'Groceries', merchant: guess.merchant, notes: PHOTO_NOTE };
         try {
-          const r = await ocrImageFile(files[i], null, run);
-          if (r === null) { setUploadBusy(false); return; }
-          text = r.text;
-          parsed = parseReceiptText(text);
-        } catch (err) { console.error(err); }
-        const item = { amount: parsed.amount, merchant: parsed.merchant || '', date: parsed.date || localToday(), text: text };
-        if (!(parsed.confident && parsed.amount > 0)) { review.push(item); continue; }
-        if (isDuplicateExpense(item, expenses.concat(seen))) { dupes++; continue; }
-        const expense = { amount: Math.round(parsed.amount * 100) / 100, date: item.date, category: 'Groceries', merchant: item.merchant, notes: PHOTO_NOTE };
-        try {
-          await savePhotoExpense(expense, text);
+          await savePhotoExpense(expense, p.text);
           added.push(expense); seen.push(expense);
-        } catch (err) { console.error(err); failed++; review.push(item); }
+        } catch (err) { console.error(err); review.push(p.item); }
       }
       setUploadBusy(false);
-      if (added.length) { sortPollStart = 0; loadData(); }
+      if (added.length || sent.length) { sortPollStart = 0; loadData(); }
       const parts = [];
-      parts.push('Added ' + added.length + (added.length === 1 ? ' expense' : ' expenses') + ' ✨');
+      if (sent.length) parts.push('Grokito is reading ' + sent.length + (sent.length === 1 ? ' photo' : ' photos') + ' ✨');
+      if (added.length || !sent.length) parts.push('Added ' + added.length + (added.length === 1 ? ' expense' : ' expenses') + ' ✨');
       if (dupes) parts.push(dupes + (dupes === 1 ? ' duplicate' : ' duplicates') + ' skipped');
+      if (notReached) parts.push(notReached + " couldn't reach Grokito");
       if (review.length) parts.push(review.length + (review.length === 1 ? ' needs' : ' need') + ' a look');
       toast(parts.join(' · '), 4500);
       photoReviewQueue = review;
@@ -2036,7 +2199,7 @@
         $('uploadInput').value = '';
         if (!files.length || photoBusy) return;
         photoReviewQueue = []; photoReviewActive = false;
-        if (files.length === 1) { await readSinglePhoto(files[0]); return; }
+        if (files.length === 1) { if (editingExpenseId === null) await smartSinglePhoto(files[0]); else await readSinglePhoto(files[0]); return; }
         if (editingExpenseId !== null) { toast('Pick one photo while editing 🖼️'); await readSinglePhoto(files[0]); return; }
         await processPhotoBatch(files);
       };
