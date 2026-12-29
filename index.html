@@ -297,6 +297,50 @@
     .ios-hint b { color: var(--pink-deep); }
     .ios-hint .x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
     .ios-hint .share { display: inline-block; padding: 0 4px; border-radius: 6px; background: #f4efff; }
+
+    /* Budgets 🎯 */
+    .hero .row { flex-wrap: wrap; align-items: center; }
+    .hero-bud-btn {
+      margin-left: auto; border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 800;
+      background: rgba(255,255,255,.92); color: var(--pink-deep); cursor: pointer; box-shadow: 0 2px 8px rgba(59,47,74,.12);
+    }
+    .hero-bud-btn:active { transform: scale(.96); }
+    .hero-bud { margin: -2px 0 12px; }
+    .hb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+    .hb-top b { font-weight: 800; }
+    .hb-lbl { font-weight: 800; white-space: nowrap; background: rgba(255,255,255,.25); border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+    .hb-track { height: 8px; border-radius: 999px; background: rgba(255,255,255,.35); overflow: hidden; margin-top: 6px; }
+    .hb-track i { display: block; height: 100%; border-radius: 999px; transition: width .4s ease; box-shadow: 0 0 0 1px rgba(255,255,255,.5) inset; }
+    .hb-pace { font-size: 12px; font-weight: 700; margin-top: 6px; opacity: .95; }
+    .lvl-ok { background: #4fcf9c; }
+    .lvl-near { background: #ffad6b; }
+    .lvl-over { background: #ff5c8a; }
+    .hero .hb-track i.lvl-over { background: #e8336b; }
+    .bar-row .track i.lvl-ok { background: #4fcf9c; }
+    .bar-row .track i.lvl-near { background: #ffad6b; }
+    .bar-row .track i.lvl-over { background: #ff5c8a; }
+    .pct-ok { color: #2f9e77; } .pct-near { color: #d9731f; } .pct-over { color: #e0336b; }
+    .chip-bar { height: 4px; border-radius: 999px; background: rgba(59,47,74,.08); overflow: hidden; margin-top: 6px; }
+    .chip-bar i { display: block; height: 100%; border-radius: 999px; }
+    .card h3 .h3-btn {
+      margin-left: auto; border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 800;
+      background: #fff0f6; color: var(--pink-deep); cursor: pointer;
+    }
+    .bud-pace { font-size: 12px; font-weight: 700; color: #d9731f; background: #fff3ea; border-radius: 12px; padding: 8px 10px; margin: 4px 0 8px; }
+    .bud-empty { text-align: center; background: linear-gradient(135deg, #fff0f6, #f3efff); }
+    .bud-empty .big { font-size: 38px; }
+    .bud-empty .btn { width: 100%; margin-top: 12px; }
+    .bud-total { background: linear-gradient(135deg, #fff0f6, #f3efff); border-radius: 18px; padding: 12px; margin-bottom: 10px; }
+    .bud-total label { display: block; font-size: 13px; font-weight: 800; color: var(--pink-deep); margin: 0 0 6px 2px; }
+    .bud-in { display: flex; align-items: center; gap: 4px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 0 10px; }
+    .bud-in:focus-within { border-color: var(--pink); }
+    .bud-in i { font-style: normal; font-weight: 800; color: var(--muted); }
+    .bud-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 700; padding: 11px 0; color: var(--ink); }
+    .bud-fields { display: grid; gap: 8px; }
+    .bud-field { display: grid; grid-template-columns: 36px minmax(0, 1fr) 132px; align-items: center; gap: 10px; }
+    .bud-field .e { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; }
+    .bud-field .nm { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bud-note { font-size: 12px; color: var(--muted); margin: -6px 2px 12px; }
   </style>
 </head>
 <body>
@@ -314,9 +358,11 @@
     <section class="hero">
       <div class="label" id="monthLabel">This month</div>
       <div class="big" id="monthTotal">$0.00</div>
+      <div id="heroBudget" class="hero-bud" style="display:none"></div>
       <div class="row">
         <span class="pill" id="countPill">0 expenses</span>
         <span class="pill" id="allPill">All time $0.00</span>
+        <button type="button" class="hero-bud-btn" id="heroBudgetBtn" aria-label="Set monthly budgets">🎯 Budget</button>
       </div>
     </section>
 
@@ -401,6 +447,23 @@
     </div>
   </div>
 
+  <div class="backdrop" id="budgetModal">
+    <div class="sheet">
+      <div class="grab"></div>
+      <h2>🎯 Monthly budgets</h2>
+      <p class="bud-note">They repeat every month. Leave a field empty for no budget. 150,50 or 150.50 both work.</p>
+      <div class="bud-total">
+        <label for="budTotal">💖 Overall monthly budget</label>
+        <div class="bud-in"><i>$</i><input id="budTotal" type="text" inputmode="decimal" placeholder="No budget" autocomplete="off"></div>
+      </div>
+      <div class="bud-fields" id="budgetFields"></div>
+      <div class="actions">
+        <button class="btn ghost" onclick="closeModal('budgetModal')">Cancel</button>
+        <button class="btn primary" id="saveBudgetsBtn">Save 🎯</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <div class="ios-hint" id="iosHint" hidden role="dialog" aria-label="Install SnapTrack">
@@ -425,6 +488,7 @@
     const catInfo = name => CATS.find(c => c.name === name) || { name: name || 'Other', e: '✨', c: '#f2f2f6' };
 
     let expenses = [], recurring = [], tab = 'expenses', selectedCat = 'Groceries';
+    let budgets = {};   // { Total?, <Category>? } monthly budgets from the Budgets sheet
     let editingExpenseId = null, editingRecurringId = null;
 
     const $ = id => document.getElementById(id);
@@ -464,6 +528,7 @@
         }
         expenses = (data.expenses || []).filter(e => !e.error);
         recurring = (data.recurring || []).filter(r => !r.error);
+        budgets = cleanBudgets(data.budgets);
         render();
         setStatus('Synced', 'ok');
         updateSortPoll();
@@ -482,12 +547,15 @@
       $('monthTotal').textContent = money(monthSum);
       $('countPill').textContent = monthItems.length + (monthItems.length === 1 ? ' expense' : ' expenses');
       $('allPill').textContent = 'All time ' + money(allSum);
+      renderHeroBudget(monthSum, computeInsights(expenses, localToday()).projected);
 
       const byCat = {};
       monthItems.forEach(e => { const k = e.category || 'Other'; byCat[k] = (byCat[k] || 0) + (Number(e.amount) || 0); });
       $('cats').innerHTML = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]).map(k => {
         const c = catInfo(k);
-        return '<div class="cat-chip" style="background:' + c.c + '"><div class="e">' + c.e + '</div><div class="n">' + esc(c.name) + '</div><div class="v">' + money(byCat[k]) + '</div></div>';
+        const bud = budgets[k] > 0 ? budgets[k] : 0;
+        const bar = bud ? '<div class="chip-bar" title="' + esc(budgetPct(byCat[k], bud) + '% of ' + money(bud) + ' budget') + '"><i class="lvl-' + budgetLevel(byCat[k], bud) + '" style="width:' + Math.min(100, budgetPct(byCat[k], bud)) + '%"></i></div>' : '';
+        return '<div class="cat-chip" style="background:' + c.c + '"><div class="e">' + c.e + '</div><div class="n">' + esc(c.name) + '</div><div class="v">' + money(byCat[k]) + '</div>' + bar + '</div>';
       }).join('');
 
       const sorted = expenses.slice().sort((a, b) => (dayKey(b) + (b.created || '')).localeCompare(dayKey(a) + (a.created || '')));
@@ -926,6 +994,66 @@
         recentCount: recent.length
       };
     }
+
+    // ---- Budgets math (pure) ----
+    const BUDGET_NEAR_PCT = 75;
+    // Budget field text -> number. '' -> 0 (no budget); null when invalid. '150,50' -> 150.5, '$1,234.56' -> 1234.56,
+    // '1.234,5' -> 1234.5; a lone separator followed by exactly 3 digits ('1,500', '12.990') is a thousands separator.
+    function parseBudgetInput(v) {
+      if (v === null || v === undefined) return 0;
+      if (typeof v === 'number') return isFinite(v) && v >= 0 && v <= 1e9 ? Math.round(v * 100) / 100 : null;
+      let t = String(v).replace(/[\s$\u00a0]/g, '');
+      if (t === '') return 0;
+      if (!/^\d[\d.,]*$/.test(t) && !/^[.,]\d+$/.test(t)) return null;
+      const lastComma = t.lastIndexOf(','), lastDot = t.lastIndexOf('.');
+      if (lastComma >= 0 && lastDot >= 0) {
+        const dec = Math.max(lastComma, lastDot);
+        t = t.slice(0, dec).replace(/[.,]/g, '') + '.' + t.slice(dec + 1);
+      } else if (lastComma >= 0) {
+        const parts = t.split(',');
+        t = (parts.length === 2 && parts[1].length !== 3) ? parts[0] + '.' + parts[1] : parts.join('');
+      } else if (lastDot >= 0) {
+        const parts = t.split('.');
+        t = (parts.length === 2 && parts[1].length !== 3) ? t : parts.join('');
+      }
+      if (!/^\d*\.?\d+$|^\d+\.$/.test(t)) return null;
+      const n = Number(t);
+      return isFinite(n) && n <= 1e9 ? Math.round(n * 100) / 100 : null;
+    }
+    // Keeps only positive numeric budgets from what the server sent.
+    function cleanBudgets(b) {
+      const out = {};
+      if (!b || typeof b !== 'object' || Array.isArray(b)) return out;
+      Object.keys(b).forEach(k => { const n = parseBudgetInput(b[k]); if (n !== null && n > 0) out[k] = n; });
+      return out;
+    }
+    // 'ok' under 75%, 'near' from 75% up to 100%, 'over' above 100%.
+    function budgetLevel(spent, budget) {
+      if (!(budget > 0)) return 'ok';
+      const pct = spent / budget * 100;
+      return pct > 100 ? 'over' : pct >= BUDGET_NEAR_PCT ? 'near' : 'ok';
+    }
+    function budgetPct(spent, budget) { return budget > 0 ? Math.round(spent / budget * 100) : 0; }
+    // "On pace for $P — about $D over 😬" when the month-end projection beats the budget, else ''.
+    function budgetPaceMessage(projected, budget) {
+      if (!(budget > 0) || !(projected > budget)) return '';
+      const d = Math.max(1, Math.round(projected - budget));
+      return 'On pace for $' + r2(projected).toFixed(2) + ' — about $' + d + ' over 😬';
+    }
+    // "$Z left" / "$Z over" for a budget.
+    function budgetLeftLabel(spent, budget) {
+      const d = r2(budget - spent);
+      return d >= 0 ? '$' + d.toFixed(2) + ' left' : '$' + (-d).toFixed(2) + ' over';
+    }
+    // Rows for each budgeted key (in keys order) with this month's spend. monthItems = this month's expenses.
+    function budgetRows(budgets, monthItems, keys) {
+      const by = {}; let total = 0;
+      (monthItems || []).forEach(e => { const k = e.category || 'Other'; const a = amt(e); by[k] = (by[k] || 0) + a; total += a; });
+      return (keys || []).filter(k => budgets && budgets[k] > 0).map(k => {
+        const budget = budgets[k], spent = r2(k === 'Total' ? total : (by[k] || 0));
+        return { key: k, budget: budget, spent: spent, pct: budgetPct(spent, budget), level: budgetLevel(spent, budget), left: r2(budget - spent) };
+      });
+    }
     // INSIGHTS_MATH_END
 
     function monthName(ym) { const p = ym.split('-').map(Number); return new Date(p[0], p[1] - 1, 1).toLocaleDateString(undefined, { month: 'long' }); }
@@ -934,7 +1062,7 @@
       const el = $('insightsBody'); if (!el) return;
       const I = computeInsights(expenses, localToday());
       if (!I.recentCount && !I.count) {
-        el.innerHTML = '<div class="empty"><div class="big">🔮</div>Add a few expenses and cute insights will show up here!</div>';
+        el.innerHTML = '<div class="empty"><div class="big">🔮</div>Add a few expenses and cute insights will show up here!</div>' + budgetsCardHtml(I.projected);
         return;
       }
       let h = '';
@@ -950,6 +1078,9 @@
         '<div class="progress" role="img" aria-label="' + esc(Math.round(pct)) + '% of projected total spent"><div class="ghost" style="width:100%"></div><div class="fill" style="width:' + pct.toFixed(1) + '%"></div><div class="today" style="left:' + todayPct.toFixed(1) + '%"></div></div>' +
         '<div class="legend"><span>Day ' + I.day + ' of ' + I.daysInMonth + '</span><span>' + Math.round(pct) + '% of projection</span></div>' +
         '<p class="hint" style="margin-top:8px">' + esc(methodNote) + '</p></div>';
+
+      // Budgets card
+      h += budgetsCardHtml(I.projected);
 
       // Compare card
       let cmp = '<div class="card"><h3>📊 Compared to usual</h3><div class="kpis">';
@@ -1022,6 +1153,76 @@
       h += '</div>';
       el.innerHTML = h;
     }
+
+    // ================= Budgets 🎯 (stored in the Budgets sheet; repeat every month) =================
+    function budgetKeys() { return ['Total'].concat(CATS.map(c => c.name)); }
+    function hasBudgets() { return Object.keys(budgets).some(k => budgets[k] > 0); }
+    function monthExpenses() { const m = localToday().slice(0, 7); return expenses.filter(e => dayKey(e).startsWith(m)); }
+
+    function renderHeroBudget(monthSum, projected) {
+      const box = $('heroBudget'); if (!box) return;
+      const b = budgets.Total;
+      if (!(b > 0)) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      const level = budgetLevel(monthSum, b), pct = budgetPct(monthSum, b);
+      const pace = budgetPaceMessage(projected, b);
+      box.style.display = '';
+      box.innerHTML = '<div class="hb-top"><span><b>' + money(monthSum) + '</b> of ' + money(b) + '</span><span class="hb-lbl">' + esc(budgetLeftLabel(monthSum, b)) + '</span></div>' +
+        '<div class="hb-track" role="img" aria-label="' + pct + '% of monthly budget used"><i class="lvl-' + level + '" style="width:' + Math.min(100, pct) + '%"></i></div>' +
+        (pace ? '<div class="hb-pace">' + esc(pace) + '</div>' : '');
+    }
+
+    function budgetsCardHtml(projected) {
+      if (!hasBudgets()) {
+        return '<div class="card bud-empty"><div class="big">🎯</div><h3 style="justify-content:center">Budgets</h3>' +
+          '<p class="hint">Set a monthly budget for the whole family or per category, and SnapTrack shows how you’re tracking 🐷</p>' +
+          '<button class="btn primary" onclick="openBudgets()">Set budgets</button></div>';
+      }
+      const rows = budgetRows(budgets, monthExpenses(), budgetKeys());
+      let h = '<div class="card"><h3>🎯 Budgets <button class="h3-btn" onclick="openBudgets()">Edit</button></h3><p class="hint">This month · repeats monthly</p>';
+      rows.forEach(r => {
+        const c = r.key === 'Total' ? { e: '💖', name: 'Overall' } : catInfo(r.key);
+        h += '<div class="bar-row"><div class="e">' + c.e + '</div><div style="min-width:0"><div class="name">' + esc(c.name) + ' <small>' + money(r.spent) + ' / ' + money(r.budget) + '</small></div>' +
+          '<div class="track"><i class="lvl-' + r.level + '" style="width:' + Math.min(100, r.pct) + '%"></i></div></div>' +
+          '<div class="val pct-' + r.level + '">' + r.pct + '%<small>' + esc(budgetLeftLabel(r.spent, r.budget)) + '</small></div></div>';
+        if (r.key === 'Total') { const pace = budgetPaceMessage(projected, r.budget); if (pace) h += '<div class="bud-pace">' + esc(pace) + '</div>'; }
+      });
+      return h + '</div>';
+    }
+
+    function fmtBudget(n) { return n > 0 ? (Number.isInteger(n) ? String(n) : Number(n).toFixed(2)) : ''; }
+    function renderBudgetFields() {
+      $('budTotal').value = fmtBudget(budgets.Total);
+      $('budgetFields').innerHTML = CATS.map((c, i) =>
+        '<label class="bud-field" for="bud_' + i + '"><span class="e" style="background:' + c.c + '">' + c.e + '</span><span class="nm">' + esc(c.name) + '</span>' +
+        '<span class="bud-in"><i>$</i><input id="bud_' + i + '" type="text" inputmode="decimal" placeholder="No budget" autocomplete="off" value="' + esc(fmtBudget(budgets[c.name])) + '"></span></label>'
+      ).join('');
+    }
+    function openBudgets() { renderBudgetFields(); openModal('budgetModal'); }
+    $('heroBudgetBtn').onclick = openBudgets;
+
+    $('saveBudgetsBtn').onclick = () => {
+      const btn = $('saveBudgetsBtn');
+      const fields = [['Total', $('budTotal')]].concat(CATS.map((c, i) => [c.name, $('bud_' + i)]));
+      const map = {}; let bad = null;
+      fields.forEach(f => {
+        if (!f[1]) return;
+        const n = parseBudgetInput(f[1].value);
+        if (n === null) { if (!bad) bad = f; } else map[f[0]] = n;
+      });
+      if (bad) { toast('Hmm, check the ' + (bad[0] === 'Total' ? 'overall' : bad[0]) + ' amount 🙈'); bad[1].focus(); return; }
+      btn.disabled = true; btn.textContent = 'Saving…';
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false; btn.textContent = 'Save 🎯';
+        budgets = cleanBudgets(res);
+        closeModal('budgetModal');
+        toast('Budgets saved 🎯');
+        render();
+      }).withFailureHandler(err => {
+        btn.disabled = false; btn.textContent = 'Save 🎯';
+        console.error(err);
+        toast('Couldn’t save budgets 😢 Try again.');
+      }).saveBudgets(map);
+    };
 
     // ================= Ask Grokito (Grokito replies through the server; no API key in the app) =================
     let grokito = null, grokitoTimer = null, grokitoPollUntil = 0, grokitoMsg = null, grokitoBusy = false;

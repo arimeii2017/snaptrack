@@ -6,7 +6,7 @@ const SNAPTRACK_API_URL = 'https://script.google.com/macros/s/AKfycbwUrsAOhB_kkA
 //   google.script.run.withSuccessHandler(fn).withFailureHandler(fn).saveExpense(expense)
 // Reads go out as GET ?api=<name>; writes as POST with a text/plain JSON body (no CORS preflight).
 (function (root) {
-  const READ_ACTIONS = ['getData', 'getGrokitoInsights', 'getTaxonomy'];
+  const READ_ACTIONS = ['getData', 'getGrokitoInsights', 'getTaxonomy', 'getBudgets'];
 
   function callApi(name, args, opts) {
     opts = opts || {};
