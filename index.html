@@ -471,6 +471,56 @@
     .gk-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #6f5a7d; margin-top: 10px; padding: 8px 11px; border-radius: 12px; background: rgba(255,255,255,.75); }
     .gk-status.warn { color: #a3410c; background: #fff3ea; }
     @media (prefers-reduced-motion: reduce) { .ins-hero, .ins-bud, #grokitoCard.grokito, .grokito .gk-ask.busy { animation: none; } .ih-bar i { transition: none; } }
+
+    /* ---- Ask tab (Grokito answers budget questions) ---- */
+    .tab .te { margin-right: 4px; }
+    @media (max-width: 430px) {
+      .tabs { padding: 3px; }
+      .tab { padding: 6px 1px 7px; font-size: 11.5px; line-height: 1.15; white-space: nowrap; }
+      .tab .te { display: block; margin: 0 0 1px; font-size: 17px; }
+    }
+    .ask-card { padding: 16px; }
+    .ask-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .ask-pig { width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 26px;
+      background: linear-gradient(135deg, #ffe0ee, #ece4ff); }
+    .ask-head b { font-size: 17px; color: var(--pink-deep); }
+    .ask-sub { font-size: 13px; color: var(--muted); line-height: 1.35; }
+    .ask-thread { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+    .ask-empty { text-align: center; color: var(--muted); font-size: 14px; padding: 14px 8px 6px; line-height: 1.45; }
+    .ask-empty .big { font-size: 34px; display: block; margin-bottom: 4px; }
+    .ask-row { display: flex; flex-direction: column; }
+    .ask-row.me { align-items: flex-end; }
+    .ask-row.bot { align-items: flex-start; }
+    .ask-bubble { max-width: 86%; padding: 10px 14px; border-radius: 20px; font-size: 15px; line-height: 1.45;
+      word-wrap: break-word; overflow-wrap: anywhere; white-space: normal; }
+    .ask-row.me .ask-bubble { background: linear-gradient(135deg, var(--pink), #ffa9c9); color: #fff; border-bottom-right-radius: 6px; white-space: pre-wrap; font-weight: 700; }
+    .ask-row.bot .ask-bubble { background: #f6f1ff; color: var(--ink); border: 1.5px solid #ebe2ff; border-bottom-left-radius: 6px; }
+    .ask-bubble p { margin: 0 0 6px; }
+    .ask-bubble p:last-child, .ask-bubble ul:last-child { margin-bottom: 0; }
+    .ask-bubble ul { margin: 2px 0 6px; padding-left: 20px; }
+    .ask-bubble li { margin: 2px 0; }
+    .ask-bubble li::marker { color: var(--pink-deep); }
+    .ask-time { font-size: 11px; color: var(--muted); margin: 3px 8px 0; }
+    .ask-bubble.thinking { color: var(--muted); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .ask-dots { display: inline-flex; gap: 3px; }
+    .ask-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--lav); animation: askDot 1.2s infinite ease-in-out; }
+    .ask-dots i:nth-child(2) { animation-delay: .15s; } .ask-dots i:nth-child(3) { animation-delay: .3s; }
+    @keyframes askDot { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-4px); opacity: 1; } }
+    .ask-bubble.later { color: var(--muted); font-weight: 700; }
+    .ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+    .ask-chip { border: 1.5px solid #f6cfe0; background: #fff; color: var(--pink-deep); border-radius: 999px; padding: 7px 12px;
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left; }
+    .ask-chip:active { transform: scale(.97); }
+    .ask-chip:disabled { opacity: .5; }
+    .ask-form { display: flex; gap: 8px; align-items: flex-end; }
+    .ask-form textarea { flex: 1; min-height: 48px; max-height: 140px; resize: none; border: 2px solid var(--line); border-radius: 18px;
+      padding: 12px 14px; font: inherit; font-size: 16px; color: var(--ink); background: #fffafd; outline: none; }
+    .ask-form textarea:focus { border-color: var(--pink); background: #fff; }
+    .ask-send { border: 0; border-radius: 18px; padding: 0 16px; height: 48px; font: inherit; font-weight: 800; color: #fff; cursor: pointer;
+      background: linear-gradient(135deg, var(--pink), var(--lav)); box-shadow: var(--shadow); white-space: nowrap; }
+    .ask-send:disabled { opacity: .55; cursor: default; }
+    .ask-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
+    .ask-meta .warn { color: var(--pink-deep); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -499,10 +549,11 @@
     <div class="cats" id="cats"></div>
 
     <div class="tabs">
-      <button class="tab active" id="tabExpenses">💸 Expenses</button>
-      <button class="tab" id="tabRecurring">🔁 Recurring</button>
-      <button class="tab" id="tabBudgets">🎯 Budgets</button>
-      <button class="tab" id="tabInsights">✨ Insights</button>
+      <button class="tab active" id="tabExpenses"><span class="te">💸</span>Expenses</button>
+      <button class="tab" id="tabRecurring"><span class="te">🔁</span>Recurring</button>
+      <button class="tab" id="tabBudgets"><span class="te">🎯</span>Budgets</button>
+      <button class="tab" id="tabInsights"><span class="te">✨</span>Insights</button>
+      <button class="tab" id="tabAsk"><span class="te">💬</span><span id="tabAskLabel">Ask</span></button>
     </div>
 
     <div id="expensesSection"><div id="expensesList"></div></div>
@@ -511,6 +562,21 @@
     <div id="insightsSection" style="display:none">
       <div id="grokitoCard" class="card grokito"></div>
       <div id="insightsBody"></div>
+    </div>
+    <div id="askSection" style="display:none">
+      <div class="card ask-card">
+        <div class="ask-head">
+          <div class="ask-pig" aria-hidden="true">🐷</div>
+          <div><b id="askTitle">Ask Grokito</b><div class="ask-sub" id="askSub">Questions about your budget, answered with your real numbers.</div></div>
+        </div>
+        <div class="ask-thread" id="askThread" aria-live="polite"></div>
+        <div class="ask-chips" id="askChips"></div>
+        <form class="ask-form" id="askForm" autocomplete="off">
+          <textarea id="askInput" rows="1" maxlength="500" aria-label="Your question"></textarea>
+          <button type="submit" class="ask-send" id="askSend">Send 💌</button>
+        </form>
+        <div class="ask-meta"><span id="askNote"></span><span id="askCount">0/500</span></div>
+      </div>
     </div>
   </div>
 
@@ -746,15 +812,18 @@
       $('tabRecurring').classList.toggle('active', t === 'recurring');
       $('tabBudgets').classList.toggle('active', t === 'budgets');
       $('tabInsights').classList.toggle('active', t === 'insights');
+      $('tabAsk').classList.toggle('active', t === 'ask');
+      $('askSection').style.display = t === 'ask' ? '' : 'none';
       $('expensesSection').style.display = t === 'expenses' ? '' : 'none';
       $('recurringSection').style.display = t === 'recurring' ? '' : 'none';
       $('budgetsSection').style.display = t === 'budgets' ? '' : 'none';
       $('insightsSection').style.display = t === 'insights' ? '' : 'none';
       $('insightsSection').classList.toggle('ins-flex', t === 'insights');
-      $('fab').style.display = (t === 'insights' || t === 'budgets') ? 'none' : '';
+      $('fab').style.display = (t === 'insights' || t === 'budgets' || t === 'ask') ? 'none' : '';
       $('fab').textContent = t === 'expenses' ? '＋ Add expense' : '＋ Add item';
       if (t === 'insights') { renderInsights(); refreshGrokito(); } else { stopGrokitoPoll(); }
       if (t === 'budgets') renderBudgets();
+      if (t === 'ask') askOpen(); else askStop();
     }
     $('tabExpenses').onclick = () => switchTab('expenses');
     $('tabRecurring').onclick = () => switchTab('recurring');
@@ -2205,6 +2274,222 @@
       };
     }
 
+
+    // ================= Ask tab: budget questions answered by Grokito =================
+    // Server: askGrokito({ question, lang }) -> { ok, id } | { ok:false, message }; getAskHistory() -> { items, nextAskAt, ... }.
+    // Answers are shown as plain text only (textContent): line breaks and "- " bullets, never HTML.
+    const ASK_LANG = /^es/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'es' : 'en';
+    const ASK_POLL_MS = 4000, ASK_WAIT_MS = 4 * 60 * 1000, ASK_MAX = 500;
+    const ASK_T = ASK_LANG === 'es' ? {
+      tab: 'Preguntar', title: 'Pregúntale a Grokito', sub: 'Preguntas sobre tu presupuesto, con tus números reales.',
+      ph: 'Pregunta sobre tu presupuesto… ej. ¿Cuánto puedo gastar en el súper esta semana?', send: 'Enviar 💌',
+      thinking: 'Grokito está pensando…', later: 'Sigo pensando, vuelve en un minuto 💭',
+      empty: '¡Hola! Pregúntame lo que quieras sobre tus gastos de este mes.', loading: 'Cargando…',
+      loadErr: 'No pude cargar las preguntas. Desliza hacia abajo para intentar de nuevo.',
+      left: n => 'Te quedan ' + n + ' preguntas hoy', wait: s => 'Puedes preguntar en ' + s + ' s',
+      chips: ['¿Cuánto puedo gastar en el súper esta semana?', '¿Voy bien con mi presupuesto este mes?', '¿Dónde puedo ahorrar?', '¿Cuál es mi gasto más grande este mes?']
+    } : {
+      tab: 'Ask', title: 'Ask Grokito', sub: 'Questions about your budget, answered with your real numbers.',
+      ph: 'Ask about your budget… e.g. How much can I spend on groceries this week?', send: 'Send 💌',
+      thinking: 'Grokito is thinking…', later: 'Still thinking, check back in a minute 💭',
+      empty: 'Hi! Ask me anything about your spending this month.', loading: 'Loading…',
+      loadErr: "Couldn't load your questions. Pull down to try again.",
+      left: n => n + (n === 1 ? ' question' : ' questions') + ' left today', wait: s => 'You can ask again in ' + s + ' s',
+      chips: ['How much can I spend on groceries this week?', 'Am I on track with my budget this month?', 'Where can I cut back?', "What's my biggest expense this month?"]
+    };
+    let askData = null, askBusy = false, askTimer = null, askLoading = false, askErr = '', askTemp = null, askWaitTimer = null;
+    const askSeen = {};   // id -> Date.now() when this page sent it
+
+    (function askInitText() {
+      $('tabAskLabel').textContent = ASK_T.tab;
+      $('askTitle').textContent = ASK_T.title;
+      $('askSub').textContent = ASK_T.sub;
+      $('askInput').placeholder = ASK_T.ph;
+      $('askSend').textContent = ASK_T.send;
+      const chips = $('askChips');
+      ASK_T.chips.forEach(q => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ask-chip'; b.textContent = q;
+        b.onclick = () => askSend(q);
+        chips.appendChild(b);
+      });
+    })();
+
+    // Plain text -> paragraphs and bullet lists, built with textContent only.
+    function askAnswerNodes(text, into) {
+      let ul = null;
+      String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(line => {
+        const t = line.trim();
+        if (!t) { ul = null; return; }
+        const m = t.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
+        if (m) {
+          if (!ul) { ul = document.createElement('ul'); into.appendChild(ul); }
+          const li = document.createElement('li'); li.textContent = m[1]; ul.appendChild(li);
+        } else {
+          ul = null;
+          const p = document.createElement('p'); p.textContent = t; into.appendChild(p);
+        }
+      });
+    }
+    function askTime(iso) {
+      const d = iso ? new Date(iso) : null;
+      if (!d || isNaN(d)) return '';
+      const sameDay = d.toDateString() === new Date().toDateString();
+      const opts = sameDay ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+      try { return d.toLocaleString(ASK_LANG === 'es' ? 'es' : 'en-US', opts); } catch (e) { return d.toLocaleString(); }
+    }
+    function askRow(who, cls) {
+      const row = document.createElement('div'); row.className = 'ask-row ' + who;
+      const b = document.createElement('div'); b.className = 'ask-bubble' + (cls ? ' ' + cls : '');
+      row.appendChild(b); return { row: row, bubble: b };
+    }
+    function askThinkingRow(later) {
+      const r = askRow('bot', later ? 'later' : 'thinking');
+      if (later) { r.bubble.textContent = ASK_T.later; return r.row; }
+      const dots = document.createElement('span'); dots.className = 'ask-dots';
+      dots.innerHTML = '<i></i><i></i><i></i>';   // static markup only
+      const s = document.createElement('span'); s.textContent = ASK_T.thinking;
+      r.bubble.appendChild(dots); r.bubble.appendChild(s);
+      return r.row;
+    }
+    function askStillWaiting(it) {
+      // Questions sent from this page use the phone's own clock; others use the server's askedAt.
+      const base = askSeen[it.id] || Date.parse(it.askedAt || '') || Date.now();
+      return Date.now() - base < ASK_WAIT_MS;
+    }
+    function askRender() {
+      const th = $('askThread');
+      th.textContent = '';
+      const items = ((askData && askData.items) || []).slice();
+      if (askTemp) items.push(askTemp);
+      if (!items.length) {
+        const e = document.createElement('div'); e.className = 'ask-empty';
+        const big = document.createElement('span'); big.className = 'big'; big.textContent = askData ? '🐷💬' : '🐷';
+        const t = document.createElement('div'); t.textContent = askErr ? ASK_T.loadErr : (askData ? ASK_T.empty : ASK_T.loading);
+        e.appendChild(big); e.appendChild(t); th.appendChild(e);
+      }
+      items.forEach(it => {
+        const q = askRow('me'); q.bubble.textContent = it.question; th.appendChild(q.row);
+        const tm = document.createElement('div'); tm.className = 'ask-time'; tm.textContent = askTime(it.askedAt); q.row.appendChild(tm);
+        if (it.status === 'answered' && it.answer) {
+          const a = askRow('bot'); askAnswerNodes(it.answer, a.bubble); th.appendChild(a.row);
+          const at = document.createElement('div'); at.className = 'ask-time'; at.textContent = '🐷 Grokito · ' + askTime(it.answeredAt); a.row.appendChild(at);
+        } else {
+          th.appendChild(askThinkingRow(it.id && !askStillWaiting(it)));
+        }
+      });
+      askRenderMeta();
+    }
+    function askRenderMeta() {
+      const len = $('askInput').value.length;
+      $('askCount').textContent = len + '/' + ASK_MAX;
+      $('askCount').className = len > ASK_MAX ? 'warn' : '';
+      let note = askErr && askData ? askErr : '', warn = !!note;
+      const next = askData && askData.nextAskAt ? Date.parse(askData.nextAskAt) - Date.now() : 0;
+      if (!note && next > 0) note = ASK_T.wait(Math.ceil(next / 1000));
+      else if (!note && askData && askData.remainingToday <= 5) { note = ASK_T.left(askData.remainingToday); warn = askData.remainingToday === 0; }
+      $('askNote').textContent = note;
+      $('askNote').className = warn ? 'warn' : '';
+      const off = askBusy || !!askTemp;
+      $('askSend').disabled = off;
+      Array.prototype.forEach.call($('askChips').children, b => { b.disabled = off; });
+      clearTimeout(askWaitTimer);
+      if (next > 0 && tab === 'ask') askWaitTimer = setTimeout(askRenderMeta, 1000);
+    }
+    function askNeedsPoll() {
+      return !!(askData && askData.items.some(it => it.status !== 'answered' && askStillWaiting(it)));
+    }
+    function askSchedule() {
+      clearTimeout(askTimer); askTimer = null;
+      if (tab !== 'ask') return;
+      if (askNeedsPoll()) askTimer = setTimeout(() => askLoad(), ASK_POLL_MS);
+    }
+    function askLoad(after) {
+      if (askLoading) return;
+      askLoading = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          askLoading = false;
+          if (res && Array.isArray(res.items)) { askData = res; askErr = ''; }
+          const atBottom = askNearBottom();
+          askRender(); askSchedule();
+          if (after) after(); else if (atBottom) askScrollEnd();
+        })
+        .withFailureHandler(() => {
+          askLoading = false;
+          if (!askData) askErr = ASK_T.loadErr;
+          askRender();
+          clearTimeout(askTimer);
+          if (tab === 'ask' && (askNeedsPoll() || !askData)) askTimer = setTimeout(() => askLoad(), ASK_POLL_MS * 2);
+        })
+        .getAskHistory();
+    }
+    function askNearBottom() {
+      const th = $('askThread'), r = th.getBoundingClientRect();
+      return r.bottom <= window.innerHeight + 160;
+    }
+    function askScrollEnd() {
+      const f = $('askForm');
+      if (f && f.scrollIntoView) f.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    }
+    function askOpen() {
+      askRender();
+      askLoad(() => askScrollEnd());
+    }
+    function askStop() { clearTimeout(askTimer); askTimer = null; clearTimeout(askWaitTimer); }
+
+    function askSend(text) {
+      const q = String(text == null ? $('askInput').value : text).trim();
+      if (askBusy || askTemp) return;
+      if (!q) { toast(ASK_LANG === 'es' ? 'Escribe una pregunta 💬' : 'Type a question first 💬'); $('askInput').focus(); return; }
+      if (q.length > ASK_MAX) { toast(ASK_LANG === 'es' ? 'Máximo 500 caracteres ✂️' : '500 characters max ✂️'); return; }
+      askBusy = true; askErr = '';
+      askTemp = { id: '', question: q, askedAt: new Date().toISOString(), status: 'pending' };
+      const typed = $('askInput').value;
+      $('askInput').value = ''; askGrow();
+      askRender(); askScrollEnd();
+      google.script.run
+        .withSuccessHandler(res => {
+          askBusy = false;
+          if (res && res.ok) {
+            askSeen[res.id] = Date.now();
+            const item = res.item || { id: res.id, question: q, askedAt: askTemp.askedAt, status: 'pending', answer: '' };
+            askTemp = null;
+            if (!askData) askData = { items: [], remainingToday: 30 };
+            if (!askData.items.some(it => it.id === item.id)) askData.items.push(item);
+            askData.nextAskAt = new Date(Date.now() + 30000).toISOString();
+            if (typeof askData.remainingToday === 'number') askData.remainingToday = Math.max(0, askData.remainingToday - 1);
+            askRender(); askScrollEnd(); askSchedule();
+          } else {
+            askTemp = null;
+            if (!$('askInput').value) { $('askInput').value = typed || q; askGrow(); }
+            askErr = (res && res.message) || 'Something went wrong. Please try again.';
+            toast(askErr);
+            askRender(); askLoad();
+          }
+        })
+        .withFailureHandler(() => {
+          askBusy = false; askTemp = null;
+          if (!$('askInput').value) { $('askInput').value = typed || q; askGrow(); }
+          askErr = ASK_LANG === 'es' ? 'Sin conexión 😢 Intenta de nuevo.' : 'No connection 😢 Please try again.';
+          toast(askErr);
+          askRender();
+        })
+        .askGrokito({ question: q, lang: ASK_LANG });
+    }
+    function askGrow() {
+      const t = $('askInput');
+      t.style.height = 'auto';
+      t.style.height = Math.min(140, Math.max(48, t.scrollHeight + 4)) + 'px';
+      askRenderMeta();
+    }
+    $('askForm').addEventListener('submit', ev => { ev.preventDefault(); askSend(); });
+    $('askInput').addEventListener('input', () => { if (askErr && askData) askErr = ''; askGrow(); });
+    $('askInput').addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); askSend(); }
+    });
+    $('tabAsk').onclick = () => switchTab('ask');
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 'ask') askLoad(); });
     document.addEventListener('DOMContentLoaded', () => { loadTaxonomy(); loadData(); refreshGrokito(); });
   </script>
   <script src="./pwa.js"></script>

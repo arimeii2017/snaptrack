@@ -6,7 +6,7 @@
 // Updates: a new version installs and then WAITS. A fresh load (e.g. native pull-down refresh) applies a waiting version automatically; mid-session the page shows a "Pull down to update ✨" hint;
 // tapping it sends {type:'SKIP_WAITING'} and the new worker takes over. Only the very first install
 // (no active worker yet) activates right away.
-const VERSION = 'snaptrack-v8';
+const VERSION = 'snaptrack-v9';
 const SHELL_CACHE = VERSION + '-shell';
 const API_CACHE = VERSION + '-api';
 const CDN_CACHE = VERSION + '-cdn';
