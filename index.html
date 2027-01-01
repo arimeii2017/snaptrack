@@ -521,6 +521,46 @@
     .ask-send:disabled { opacity: .55; cursor: default; }
     .ask-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
     .ask-meta .warn { color: var(--pink-deep); font-weight: 700; }
+
+    /* ---- Monthly tracker (bottom of Insights) ---- */
+    #insightsSection.ins-flex #insightsBody > .mt-card { order: 9; }
+    .mt-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+    .mt-legend .dash { display: inline-block; width: 0; height: 12px; border-left: 2px dashed #8b6cf0; vertical-align: -2px; margin-right: 4px; }
+    .mt-legend .ghost { display: inline-block; width: 16px; height: 9px; border-radius: 5px; vertical-align: 0; margin-right: 4px;
+      background: repeating-linear-gradient(135deg, #e3d8ff 0 4px, #f3eeff 4px 8px); }
+    .mt-list { display: grid; gap: 6px; }
+    .mt-month { border-radius: 16px; transition: background .2s; }
+    .mt-month.open { background: #fff5fa; }
+    .mt-row { width: 100%; border: 0; background: transparent; font: inherit; color: var(--ink); cursor: pointer; text-align: left;
+      display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 16px; }
+    .mt-row:active { background: #fdeef5; }
+    .mt-lbl { font-size: 13px; font-weight: 800; line-height: 1.15; }
+    .mt-lbl small { display: block; font-size: 11px; font-weight: 700; color: var(--pink-deep); }
+    .mt-track { position: relative; height: 16px; border-radius: 999px; background: #fbe9f2; }
+    .mt-track .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; min-width: 6px;
+      background: linear-gradient(90deg, var(--pink), var(--lav)); }
+    .mt-track .proj { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px;
+      background: repeating-linear-gradient(135deg, #e3d8ff 0 5px, #f3eeff 5px 10px); }
+    .mt-track .bud { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed #8b6cf0; }
+    .mt-val { text-align: right; font-size: 14px; font-weight: 800; white-space: nowrap; }
+    .mt-val small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); }
+    .mt-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: #d9cde6; }
+    .mt-dot.lvl-ok { background: #4fcf9c; } .mt-dot.lvl-near { background: #ffad6b; } .mt-dot.lvl-over { background: #ff5c8a; }
+    .mt-val.pct-ok { color: #2f9e77; } .mt-val.pct-near { color: #d9731f; } .mt-val.pct-over { color: #e0336b; }
+    .mt-sub { grid-column: 2 / -1; font-size: 12px; color: var(--muted); font-weight: 700; margin-top: -2px; }
+    .mt-up { color: #e0336b; } .mt-down { color: #2f9e77; }
+    .mt-detail { padding: 2px 10px 12px 12px; animation: insFade .25s ease both; }
+    .mt-detail h4 { margin: 8px 0 6px; font-size: 13px; color: var(--pink-deep); }
+    .mt-cat { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; }
+    .mt-cat .nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mt-cat .bar { height: 6px; border-radius: 999px; background: #f4e6ef; margin-top: 3px; overflow: hidden; }
+    .mt-cat .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--pink), var(--lav)); }
+    .mt-cat .v { text-align: right; font-weight: 800; white-space: nowrap; }
+    .mt-cat .v small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+    .mt-merch { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin: 4px 0; }
+    .mt-merch span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+    .mt-merch b { white-space: nowrap; }
+    .mt-note { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: #f6f1ff; color: #6f5a7d; font-size: 13px; line-height: 1.4; text-align: center; }
   </style>
 </head>
 <body>
@@ -1395,9 +1435,149 @@
         h += '<p class="hint">Not enough data yet.</p>';
       }
       h += '</div>';
+      // Monthly tracker (bottom of Insights)
+      h += monthlyTrackerHtml(I);
       el.innerHTML = h;
     }
 
+
+    // ================= Monthly tracker 📆 (bottom of Insights; plain math in the browser, no Grokito call) =================
+    const MT_ES = /^es/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+    const MT_T = MT_ES ? {
+      title: '📆 Resumen mensual', hint: 'Toca un mes para ver el detalle', soFar: 'hasta hoy', budget: 'Presupuesto', projected: 'Proyección',
+      onPace: v => 'Vas para ' + v, vs: m => 'vs ' + m, cats: 'Categorías', stores: 'Top 3 tiendas', noStores: 'Sin nombres de tiendas',
+      entries: n => n + (n === 1 ? ' gasto' : ' gastos'), fresh: 'Mes nuevo 🌱 aún no hay gastos',
+      more: '🌱 Irán apareciendo más meses a medida que sigas registrando tus gastos.',
+      under: 'bajo el presupuesto', near: 'cerca del presupuesto', over: 'sobre el presupuesto', locale: 'es'
+    } : {
+      title: '📆 Monthly tracker', hint: 'Tap a month to see the breakdown', soFar: 'so far', budget: 'Budget', projected: 'Projected',
+      onPace: v => 'On pace for ' + v, vs: m => 'vs ' + m, cats: 'Categories', stores: 'Top 3 stores', noStores: 'No store names yet',
+      entries: n => n + (n === 1 ? ' expense' : ' expenses'), fresh: 'Fresh month 🌱 nothing spent yet',
+      more: '🌱 More months will appear as you keep tracking.',
+      under: 'under budget', near: 'within 10% of budget', over: 'over budget', locale: 'en-US'
+    };
+    const mtOpen = {};
+    let mtLastI = null;
+    function mtMonthName(ym, withYear) {
+      const p = ym.split('-').map(Number);
+      try { return new Date(p[0], p[1] - 1, 1).toLocaleDateString(MT_T.locale, withYear ? { month: 'short', year: 'numeric' } : { month: 'short' }); }
+      catch (e) { return ym; }
+    }
+    // under budget = green, within 10% (90–100%) = amber, over = red. null when no Total budget.
+    function mtLevel(total, budget) {
+      if (!(budget > 0)) return null;
+      return total > budget ? 'over' : (total >= budget * 0.9 ? 'near' : 'ok');
+    }
+    function mtChange(cur, prev) {
+      if (prev === null || prev === undefined) return null;
+      const d = r2(cur - prev);
+      return { diff: d, pct: prev > 0 ? Math.round(d / prev * 100) : null };
+    }
+    function mtChangeHtml(ch, label) {
+      if (!ch) return '';
+      if (ch.diff === 0) return '<span>＝ ' + esc(label) + '</span>';
+      const up = ch.diff > 0;
+      return '<span class="' + (up ? 'mt-up' : 'mt-down') + '">' + (up ? '↑ ' : '↓ ') + money(Math.abs(ch.diff)) +
+        (ch.pct !== null ? ' (' + (up ? '+' : '−') + Math.abs(ch.pct) + '%)' : '') + '</span> ' + esc(label);
+    }
+    // Pure: months to show (oldest first). Last 12 months that have data, plus the current month.
+    function computeMonthlyTracker(all, today, projected) {
+      const month = today.slice(0, 7);
+      const list = (all || []).filter(e => e && !e.error && e.sortStatus !== 'reading' && /^\d{4}-\d{2}-\d{2}$/.test(dayKey(e)) && dayKey(e) <= today);
+      const by = {};
+      list.forEach(e => { const m = ymOf(dayKey(e)); (by[m] = by[m] || []).push(e); });
+      const withData = Object.keys(by).sort();
+      if (!withData.length) return { months: [], dataMonths: 0 };
+      let keys = withData.filter(m => m < month);
+      keys.push(month);
+      keys = keys.slice(-12);
+      const totalOf = m => by[m] ? r2(by[m].reduce((s, e) => s + amt(e), 0)) : null;
+      const months = keys.map(m => {
+        const items = by[m] || [];
+        const total = totalOf(m) || 0;
+        const prevKey = shiftMonth(m, -1);
+        const prev = totalOf(prevKey);
+        const current = m === month;
+        const proj = current ? (items.length ? r2(Math.max(total, Number(projected) || 0)) : 0) : null;   // same projection as the forecast card; none for an empty month
+        return {
+          month: m, current: current, total: total, count: items.length, projected: proj,
+          prevMonth: prevKey, prevTotal: prev,
+          change: mtChange(current ? proj : total, prev),
+          categories: aggregateCategories(items),
+          merchants: aggregateMerchants(items, 3)
+        };
+      });
+      return { months: months, dataMonths: withData.length };
+    }
+    function monthlyTrackerHtml(I) {
+      mtLastI = I;
+      const T = computeMonthlyTracker(settledExpenses(), localToday(), I && I.projected);
+      if (!T.months.length) return '';
+      const b = budgets && budgets.Total > 0 ? budgets.Total : 0;
+      let scale = b;
+      T.months.forEach(m => { scale = Math.max(scale, m.total, m.projected || 0); });
+      scale = scale > 0 ? scale * 1.06 : 1;
+      const pctOf = v => Math.min(100, Math.max(0, v / scale * 100)).toFixed(1);
+      let h = '<div class="card mt-card" id="mtCard"><h3>' + esc(MT_T.title) + '</h3><p class="hint">' + esc(MT_T.hint) + '</p>';
+      h += '<div class="mt-legend">' + (b > 0 ? '<span><span class="dash"></span>' + esc(MT_T.budget) + ' ' + money(b) + '</span>' : '') +
+        (T.months.some(m => m.current && m.projected > m.total) ? '<span><span class="ghost"></span>' + esc(MT_T.projected) + '</span>' : '') + '</div>';
+      h += '<div class="mt-list">';
+      T.months.forEach(m => {
+        const open = !!mtOpen[m.month];
+        const lvl = mtLevel(m.current ? m.projected : m.total, b);
+        const lvlWord = lvl ? MT_T[lvl === 'ok' ? 'under' : lvl] : '';
+        h += '<div class="mt-month' + (open ? ' open' : '') + '">';
+        h += '<button type="button" class="mt-row" data-mt="' + esc(m.month) + '" aria-expanded="' + open + '" aria-label="' +
+          esc(mtMonthName(m.month, true) + ' ' + money(m.total) + (lvlWord ? ', ' + lvlWord : '')) + '">';
+        h += '<div class="mt-lbl">' + esc(mtMonthName(m.month, true)) + (m.current ? '<small>' + esc(MT_T.soFar) + '</small>' : '') + '</div>';
+        h += '<div class="mt-track">' +
+          (m.current && m.projected > m.total ? '<i class="proj" style="width:' + pctOf(m.projected) + '%"></i>' : '') +
+          (m.total > 0 ? '<i class="fill" style="width:' + pctOf(m.total) + '%"></i>' : '') +
+          (b > 0 ? '<i class="bud" style="left:' + pctOf(b) + '%"></i>' : '') + '</div>';
+        h += '<div class="mt-val' + (lvl ? ' pct-' + lvl : '') + '">' + (lvl ? '<span class="mt-dot lvl-' + lvl + '"></span>' : '') + money(m.total) +
+          (m.current ? '' : '<small>' + esc(MT_T.entries(m.count)) + '</small>') + '</div>';
+        if (m.current) {
+          const bits = [];
+          if (m.count) bits.push(esc(MT_T.onPace(money(m.projected))));
+          else bits.push(esc(MT_T.fresh));
+          const ch = mtChangeHtml(m.change, MT_T.vs(mtMonthName(m.prevMonth)));
+          if (ch && m.count) bits.push(ch);
+          h += '<div class="mt-sub">' + bits.join(' · ') + '</div>';
+        }
+        h += '</button>';
+        if (open) {
+          h += '<div class="mt-detail">';
+          if (!m.count) {
+            h += '<p class="hint">' + esc(MT_T.fresh) + '</p>';
+          } else {
+            if (!m.current && m.change) h += '<p class="hint">' + mtChangeHtml(m.change, MT_T.vs(mtMonthName(m.prevMonth))) + '</p>';
+            else if (m.current) h += '<p class="hint">' + esc(MT_T.entries(m.count)) + '</p>';
+            h += '<h4>' + esc(MT_T.cats) + '</h4>';
+            h += m.categories.map(c => {
+              const ci = catInfo(c.name);
+              return '<div class="mt-cat"><span>' + ci.e + '</span><div style="min-width:0"><div class="nm">' + esc(ci.name) + '</div><div class="bar"><i style="width:' +
+                Math.max(3, c.pct).toFixed(1) + '%"></i></div></div><div class="v">' + money(c.total) + '<small>' + c.pct + '%</small></div></div>';
+            }).join('');
+            h += '<h4>' + esc(MT_T.stores) + '</h4>';
+            h += m.merchants.length ? m.merchants.map((s, i) => '<div class="mt-merch"><span>' + (i + 1) + '. ' + esc(s.name) + '</span><b>' + money(s.total) + '</b></div>').join('')
+              : '<p class="hint">' + esc(MT_T.noStores) + '</p>';
+          }
+          h += '</div>';
+        }
+        h += '</div>';
+      });
+      h += '</div>';
+      if (T.dataMonths <= 1) h += '<div class="mt-note">' + esc(MT_T.more) + '</div>';
+      return h + '</div>';
+    }
+    $('insightsBody').addEventListener('click', ev => {
+      const btn = ev.target.closest && ev.target.closest('[data-mt]');
+      if (!btn) return;
+      const m = btn.getAttribute('data-mt');
+      mtOpen[m] = !mtOpen[m];
+      const card = $('mtCard');
+      if (card && mtLastI) { card.outerHTML = monthlyTrackerHtml(mtLastI); const again = document.querySelector('[data-mt="' + m + '"]'); if (again) again.focus(); }
+    });
     // ================= Budgets 🎯 (stored in the Budgets sheet; repeat every month) =================
     function budgetKeys() { return ['Total'].concat(CATS.map(c => c.name)); }
     function hasBudgets() { return Object.keys(budgets).some(k => budgets[k] > 0); }
